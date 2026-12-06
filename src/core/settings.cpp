@@ -18,11 +18,23 @@ std::string settings_to_json(const Settings& s)
     for (const auto& p : s.excluded_paths)
         excluded.push_back(to_utf8(p.wstring()));
     j["cleanup"] = { { "excluded_paths", std::move(excluded) } };
+    if (!s.cleanup_defaults.empty()) {
+        json defaults = json::object();
+        for (const auto& [id, on] : s.cleanup_defaults)
+            defaults[id] = on;
+        j["cleanup"]["defaults"] = std::move(defaults);
+    }
     if (!s.blocked_senders.empty()) {
         json blocked = json::array();
         for (const auto& b : s.blocked_senders)
             blocked.push_back({ { "account", b.account }, { "email", b.email } });
         j["mail"] = { { "blocked", std::move(blocked) } };
+    }
+    if (!s.health_resolved.empty()) {
+        json resolved = json::object();
+        for (const auto& [id, t] : s.health_resolved)
+            resolved[to_utf8(id)] = t;
+        j["health"] = { { "resolved", std::move(resolved) } };
     }
     return j.dump(2, ' ', false, json::error_handler_t::replace);
 }
@@ -48,7 +60,16 @@ std::optional<Settings> settings_from_json(const std::string& text)
                 s.excluded_paths.push_back(path);
             }
         }
+        if (const auto defaults = cleanup->find("defaults"); defaults != cleanup->end() && defaults->is_object())
+            for (const auto& [id, on] : defaults->items())
+                if (on.is_boolean())
+                    s.cleanup_defaults[id] = on.get<bool>();
     }
+    if (const auto health = j.find("health"); health != j.end() && health->is_object())
+        if (const auto resolved = health->find("resolved"); resolved != health->end() && resolved->is_object())
+            for (const auto& [id, t] : resolved->items())
+                if (t.is_number_integer())
+                    s.health_resolved[to_wide(id)] = t.get<int64_t>();
     if (const auto mail = j.find("mail"); mail != j.end() && mail->is_object())
         if (const auto blocked = mail->find("blocked"); blocked != mail->end() && blocked->is_array())
             for (const auto& b : *blocked)

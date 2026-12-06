@@ -261,9 +261,17 @@ TEST_CASE("settings round trip and validation")
     CHECK(add_excluded_path(s, L"C:\\Users\\me\\Progetto"));
     CHECK_FALSE(add_excluded_path(s, L"C:\\Users\\me\\Progetto\\src")); // already covered
     CHECK(add_excluded_path(s, L"D:\\Dati"));
+    s.cleanup_defaults["windows-update"] = true;
+    s.cleanup_defaults["temp"] = false;
     const auto back = settings_from_json(settings_to_json(s));
     REQUIRE(back);
     CHECK(back->excluded_paths == s.excluded_paths);
+    CHECK(back->cleanup_defaults == s.cleanup_defaults);
+    // Values that are not true/false are ignored, not fatal: the defaults only choose checkboxes.
+    const auto odd = settings_from_json(R"({"format":"MegaDebloater settings","cleanup":{"defaults":{"temp":"si","x":true}}})");
+    REQUIRE(odd);
+    CHECK(odd->cleanup_defaults.size() == 1);
+    CHECK(odd->cleanup_defaults.at("x"));
 
     CHECK_FALSE(settings_from_json("{}").has_value());
     CHECK_FALSE(settings_from_json(R"({"format":"MegaDebloater settings","cleanup":{"excluded_paths":[1]}})").has_value());

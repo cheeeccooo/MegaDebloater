@@ -82,8 +82,14 @@ const char* side_effect(const CleanupCategory& c)
         return "Non potrai più tornare alla versione precedente di Windows.";
     if (c.id == L"crash-dumps")
         return "Non serviranno più per capire le schermate blu passate.";
-    if (c.kind == CleanupKind::Conda || c.kind == CleanupKind::Pip || c.kind == CleanupKind::Npm)
-        return "Lo fa lo strumento stesso, che non conosce i percorsi esclusi.";
+    if (c.id == L"shader-cache")
+        return "I giochi ricostruiscono gli shader: i primi avvii e i primi minuti di gioco possono scattare un po'.";
+    if (c.id.rfind(L"browser:", 0) == 0)
+        return "Il browser va chiuso. Le pagine si ricaricano un po' più lente la prima volta; accessi e cronologia restano.";
+    if (c.kind == CleanupKind::Conda)
+        return "I pacchetti si riscaricano quando crei o aggiorni un ambiente. Lo fa conda stesso, che non conosce i percorsi esclusi.";
+    if (c.kind == CleanupKind::Pip || c.kind == CleanupKind::Npm)
+        return "I pacchetti si riscaricano quando servono. Lo fa lo strumento stesso, che non conosce i percorsi esclusi.";
     return nullptr;
 }
 
@@ -110,6 +116,51 @@ std::optional<std::filesystem::path> pick_folder()
 
 } // namespace
 
+bool AppShell::cleanup_default(const CleanupCategory& c) const
+{
+    const auto it = settings_.cleanup_defaults.find(u8(c.id));
+    return it != settings_.cleanup_defaults.end() ? it->second : c.selected_by_default();
+}
+
+void AppShell::draw_cleanup_defaults_card()
+{
+    const auto scan = cleanup_.scan();
+    begin_card("##cleanup_defaults");
+    card_title("Categorie scelte all'inizio");
+    text_secondary("Quali voci della Pulizia sono già scelte quando apri l'app. Le voci «Da rivedere» all'inizio non sono scelte: "
+                   "sceglile qui solo se sai cosa cancellano.");
+    ImGui::Dummy({ 0, px(2) });
+    if (!scan) {
+        text_tertiary("Le voci compaiono appena la Pulizia ha finito il primo calcolo.");
+        end_card();
+        return;
+    }
+    const bool invalid = settings_load_ == SettingsLoad::Invalid;
+    ImGui::BeginDisabled(invalid);
+    for (const auto& c : scan->categories) {
+        bool on = cleanup_default(c);
+        const std::string label = u8(c.title) + (c.selected_by_default() ? std::string() : "  ·  da rivedere");
+        if (ImGui::Checkbox((label + "##def_" + u8(c.id)).c_str(), &on)) {
+            if (on == c.selected_by_default())
+                settings_.cleanup_defaults.erase(u8(c.id));  // back to the plan's default: nothing to remember
+            else
+                settings_.cleanup_defaults[u8(c.id)] = on;
+            std::wstring error;
+            const std::wstring what = std::wstring(on ? L"scelta all'inizio: " : L"non scelta all'inizio: ") + c.title;
+            if (save_settings(settings_path(), settings_, &error)) {
+                settings_load_ = SettingsLoad::Ok;
+                log::info(L"Impostazioni: " + what);
+            } else {
+                settings_message_ = L"Non riesco a salvare le impostazioni: " + error;
+                settings_message_ok_ = false;
+                log::error(settings_message_);
+            }
+        }
+    }
+    ImGui::EndDisabled();
+    end_card();
+}
+
 void AppShell::sync_cleanup_selection()
 {
     const auto scan = cleanup_.scan();
@@ -117,8 +168,9 @@ void AppShell::sync_cleanup_selection()
         return;
     cleanup_seen_generation_ = cleanup_.generation();
     for (const auto& c : scan->categories) {
-        // New categories start with the plan's default; afterwards the user's choice stays.
-        if (cleanup_known_.insert(c.id).second && c.selected_by_default())
+        // New categories start with the default (the plan's, or the one chosen in Impostazioni);
+        // afterwards the user's choice stays.
+        if (cleanup_known_.insert(c.id).second && cleanup_default(c))
             cleanup_selected_.insert(c.id);
     }
 }
@@ -271,6 +323,15 @@ void AppShell::draw_cleanup_page()
         else if (c.selectable())
             cleanup_selected_.erase(c.id);
         const float indent = ImGui::GetFrameHeight() + px(10);
+        // «Da rivedere»: why, right under the row, so the choice is informed.
+        if (c.review)
+            if (const char* why = side_effect(c)) {
+                ImGui::Indent(indent);
+                ImGui::PushStyleColor(ImGuiCol_Text, color::kTextTertiary);
+                ImGui::TextWrapped("%s", why);
+                ImGui::PopStyleColor();
+                ImGui::Unindent(indent);
+            }
         if (!c.blocked.empty()) {
             ImGui::Indent(indent);
             ImGui::PushStyleColor(ImGuiCol_Text, color::kAttention);

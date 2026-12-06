@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -30,6 +31,11 @@ struct HealthGroup {
     std::array<int, kTimelineDays> per_day{};  // [29] = today, [0] = 29 days ago (local days)
     std::vector<std::wstring> details;         // e.g. "0x9F DRIVER_POWER_STATE_FAILURE · 2 volte"
     std::vector<RawEvent> samples;             // newest raw events, at most kMaxSamples
+    // Fixed: no new event since Windows started (warnings only), or marked by the user (until a
+    // newer event). Then the status is Ok and the verdict «Risolto»; `original` keeps the color it had.
+    enum class Resolved { No, SinceBoot, ByUser };
+    Resolved resolved = Resolved::No;
+    Status original = Status::Info;
 };
 
 inline constexpr size_t kMaxSamples = 10;
@@ -39,13 +45,15 @@ struct HealthContext {
     std::set<std::wstring> disabled_services;  // lower case service and display names
     int64_t now_utc = 0;                       // FILETIME ticks
     int64_t local_offset = 0;                  // ticks to add to UTC for local time (day buckets)
+    int64_t boot_utc = 0;                      // when Windows started; 0 unknown
+    std::map<std::wstring, int64_t> resolved_until;  // group id -> last event the user marked as fixed
 };
 
 // Groups events; groups are sorted "Da guardare" first, then by count. Pure, for tests.
 std::vector<HealthGroup> classify_events(const std::vector<RawEvent>& events, const HealthContext& context);
 
 // Context from a snapshot and the current clock.
-HealthContext health_context(const SystemSnapshot& snapshot);
+HealthContext health_context(const SystemSnapshot& snapshot, const std::map<std::wstring, int64_t>& resolved_until = {});
 
 // Name of a stop code: 0x9F -> "DRIVER_POWER_STATE_FAILURE"; empty if not in the table.
 std::wstring bugcheck_name(uint32_t code);

@@ -158,6 +158,7 @@ struct WindowsState {
 
 struct SystemSnapshot {
     int64_t taken_at = 0;  // FILETIME ticks, UTC
+    int64_t boot_time = 0; // FILETIME ticks, UTC: when Windows started (with Avvio rapido, the last full start)
     bool elevated = false;
     std::wstring app_version;
 

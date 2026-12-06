@@ -54,6 +54,7 @@ set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc PROPERT
 add_library(md_core STATIC
     src/core/cmdline.cpp
     src/core/checks.cpp
+    src/core/claude.cpp
     src/core/cleanup.cpp
     src/core/collect.cpp
     src/core/data_dir.cpp
@@ -71,6 +72,7 @@ add_library(md_core STATIC
     src/core/settings_link.cpp
     src/core/settings.cpp
     src/core/snapshot.cpp
+    src/core/space_tree.cpp
     src/core/space.cpp
     src/core/tweaks/catalog.cpp
     src/core/tweaks/engine.cpp
@@ -81,7 +83,9 @@ add_library(md_core STATIC
     src/core/tweaks/startup.cpp
     src/core/winget.cpp
     src/platform/console.cpp
+    src/platform/app_settings.cpp
     src/platform/change_watch.cpp
+    src/platform/claude.cpp
     src/platform/crypto.cpp
     src/platform/devices.cpp
     src/platform/display.cpp
@@ -96,6 +100,7 @@ add_library(md_core STATIC
     src/platform/registry.cpp
     src/platform/restore.cpp
     src/platform/services.cpp
+    src/platform/space_scan.cpp
     src/platform/startup.cpp
     src/platform/strings.cpp
     src/platform/system.cpp
@@ -104,7 +109,7 @@ add_library(md_core STATIC
     src/platform/winget.cpp
     src/platform/wmi.cpp)
 target_include_directories(md_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi windowsapp)
+target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi windowsapp iphlpapi)
 
 # ---------------------------------------------------------------- app
 add_executable(MegaDebloater WIN32
@@ -115,6 +120,7 @@ add_executable(MegaDebloater WIN32
     src/ui/fonts.cpp
     src/ui/mail_runner.cpp
     src/ui/main_window.cpp
+    src/ui/page_claude.cpp
     src/ui/page_cleanup.cpp
     src/ui/page_health.cpp
     src/ui/page_mail.cpp
@@ -122,6 +128,8 @@ add_executable(MegaDebloater WIN32
     src/ui/page_programs.cpp
     src/ui/programs_runner.cpp
     src/ui/page_setup.cpp
+    src/ui/page_space.cpp
+    src/ui/space_runner.cpp
     src/ui/page_debloat.cpp
     src/ui/page_tweaks.cpp
     src/ui/screenshot.cpp
@@ -136,7 +144,9 @@ target_link_libraries(MegaDebloater PRIVATE md_core imgui d3d11 dxgi dwmapi)
 enable_testing()
 add_executable(MegaDebloater_tests
     tests/test_main.cpp
+    tests/test_app_settings.cpp
     tests/test_checks.cpp
+    tests/test_claude.cpp
     tests/test_cleanup.cpp
     tests/test_cmdline.cpp
     tests/test_data_dir.cpp
@@ -145,6 +155,7 @@ add_executable(MegaDebloater_tests
     tests/test_log.cpp
     tests/test_mail.cpp
     tests/test_programs.cpp
+    tests/test_space_tree.cpp
     tests/test_strings.cpp
     tests/test_tweaks.cpp
     tests/test_winget.cpp)

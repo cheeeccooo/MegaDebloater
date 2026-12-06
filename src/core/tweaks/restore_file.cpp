@@ -179,6 +179,7 @@ std::wstring restore_file_text(const std::vector<SavedValue>& saved, const std::
             service_lines(s, out);
             break;
         case OpType::DisplayRefresh:
+        case OpType::AppSetting:
             displays.push_back(&s);
             break;
         default:
@@ -213,9 +214,14 @@ std::wstring restore_file_text(const std::vector<SavedValue>& saved, const std::
             if (s->op.type == OpType::SystemProtection && s->before.text != L"on")
                 out += L"; Attenzione: spegnere la Protezione sistema cancella i punti di ripristino di " + s->op.key + L".\n";
     }
-    for (const SavedValue* s : displays)
-        out += L"; " + s->item_title + L": era " + describe_value(s->op, s->before) +
-               L". Impostazioni → Sistema → Schermo → Schermo avanzato → Scegli una frequenza di aggiornamento.\n";
+    for (const SavedValue* s : displays) {
+        if (s->op.type == OpType::AppSetting)
+            out += L"; " + s->item_title + L": " + describe_target(s->op) + L" era «" + describe_value(s->op, s->before) +
+                   L"». Si rimette dalle impostazioni dell'app (o spegnendo l'interruttore in MegaDebloater).\n";
+        else
+            out += L"; " + s->item_title + L": era " + describe_value(s->op, s->before) +
+                   L". Impostazioni → Sistema → Schermo → Schermo avanzato → Scegli una frequenza di aggiornamento.\n";
+    }
     return out;
 }
 

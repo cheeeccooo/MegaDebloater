@@ -739,7 +739,7 @@
         "id": "app.game-bar",
         "group": "apps.xbox",
         "title": "Niente Xbox Game Bar",
-        "explanation": "La barra dei giochi di Win+G. Spegne anche la registrazione dei giochi (GameDVR), altrimenti Win+G mostra l'avviso «ms-gamingoverlay». Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "explanation": "La barra dei giochi di Win+G. Spegne anche la registrazione dei giochi (GameDVR) e l'apertura con il tasto Xbox del controller, altrimenti Windows mostra l'avviso «ms-gamingoverlay». Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
         "risk": "low",
         "impact": 1,
         "suggested": false,
@@ -769,6 +769,14 @@
             "name": "AppCaptureEnabled",
             "kind": "DWord",
             "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\GameBar",
+            "name": "UseNexusForGameBarEnabled",
+            "kind": "DWord",
+            "value": 0
           }
         ],
         "windowsDefault": [
@@ -791,6 +799,14 @@
             "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
             "name": "AppCaptureEnabled",
             "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\GameBar",
+            "name": "UseNexusForGameBarEnabled",
+            "kind": "DWord",
+            "value": 1
           }
         ]
       },
@@ -2871,6 +2887,77 @@
             "name": "Flags",
             "kind": "String",
             "value": "510"
+          }
+        ]
+      },
+      {
+        "id": "input.print-screen",
+        "group": "input",
+        "title": "Stamp copia lo schermo solo negli appunti",
+        "explanation": "Il tasto Stamp copia tutto lo schermo negli appunti, come una volta: non apre lo Strumento di cattura e non salva nessun file. Incolla con Ctrl+V dove ti serve. Win+Maiusc+S continua ad aprire lo Strumento di cattura.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:easeofaccess-keyboard",
+          "path": "Impostazioni › Accessibilità › Tastiera › «Usa il tasto Stamp per aprire la cattura dello schermo»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Keyboard",
+            "name": "PrintScreenKeyForSnippingEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Keyboard",
+            "name": "PrintScreenKeyForSnippingEnabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "input.snip-no-save",
+        "group": "input",
+        "title": "Lo Strumento di cattura non salva gli screenshot",
+        "explanation": "Con Win+Maiusc+S lo screenshot va solo negli appunti: niente più file in Immagini › Screenshot. Per salvarne uno, aprilo dalla notifica e premi Salva. Si cambia con lo Strumento di cattura chiuso.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "app-setting",
+            "package": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            "name": "LocalState\\AutoSaveCaptures",
+            "value": false
+          },
+          {
+            "type": "app-setting",
+            "package": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            "name": "LocalState\\AutoCopyScreenshotToClipboard",
+            "value": true
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "app-setting",
+            "package": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            "name": "LocalState\\AutoSaveCaptures",
+            "deleteValue": true
+          },
+          {
+            "type": "app-setting",
+            "package": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            "name": "LocalState\\AutoCopyScreenshotToClipboard",
+            "deleteValue": true
           }
         ]
       },

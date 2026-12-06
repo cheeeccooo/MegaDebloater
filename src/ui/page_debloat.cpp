@@ -317,6 +317,8 @@ void AppShell::draw_catalog_tab(const std::wstring& tab)
     uint64_t free_bytes = 0;
     const std::wstring windows_letter = a ? windows_free_space(a->snapshot, &free_bytes) : L"";
 
+    if (tab == L"gaming")
+        draw_nvidia_card();
     text_tertiary("I pallini dicono quanto si nota l'effetto: tre pieni = molto, nessuno = superfluo.");
     ImGui::Dummy({ 0, px(2) });
 

@@ -137,6 +137,84 @@ TEST_CASE("SCM 7000 on a disabled service is harmless, other failures are counte
     CHECK(failing->status == Status::Info);
 }
 
+TEST_CASE("Salute: a fixed problem turns green")
+{
+    constexpr int64_t minute = 600'000'000LL;
+    // The same service fails three times: «Avviso».
+    std::vector<RawEvent> ev;
+    for (int i = 0; i < 3; ++i)
+        ev.push_back(from_xml(event_xml(L"Service Control Manager", 7023, 2, L"2026-12-06T08:00:00Z", L"<Data Name='param1'>Servizio rotto</Data>")));
+    const int64_t t = ev[0].time;
+    HealthContext c = context();
+    c.now_utc = t + 120 * minute;
+
+    c.boot_utc = t - 60 * minute;  // Windows started before the failures
+    const HealthGroup* g = find(classify_events(ev, c), L"service");
+    REQUIRE(g);
+    CHECK(g->status == Status::Warning);
+    CHECK(g->resolved == HealthGroup::Resolved::No);
+
+    c.boot_utc = t + 60 * minute;  // started after them, an hour ago: fixed
+    auto groups = classify_events(ev, c);
+    g = find(groups, L"service");
+    CHECK(g->status == Status::Ok);
+    CHECK(g->resolved == HealthGroup::Resolved::SinceBoot);
+    CHECK(g->verdict == L"Risolto");
+    CHECK(g->original == Status::Warning);
+
+    c.now_utc = c.boot_utc + 10 * minute;  // started ten minutes ago: too early to say
+    CHECK(find(classify_events(ev, c), L"service")->status == Status::Warning);
+
+    // Marked by the user: green until a newer event.
+    c.boot_utc = 0;
+    c.now_utc = t + 120 * minute;
+    c.resolved_until[L"service"] = t;
+    groups = classify_events(ev, c);
+    g = find(groups, L"service");
+    CHECK(g->status == Status::Ok);
+    CHECK(g->resolved == HealthGroup::Resolved::ByUser);
+    ev.push_back(from_xml(event_xml(L"Service Control Manager", 7023, 2, L"2026-12-06T09:00:00Z", L"<Data Name='param1'>Servizio rotto</Data>")));
+    CHECK(find(classify_events(ev, c), L"service")->status == Status::Warning);
+
+    // An event from a clock that was ahead (dated after now) counts but is not «the last time».
+    {
+        std::vector<RawEvent> skew = ev;
+        skew.push_back(from_xml(event_xml(L"Service Control Manager", 7023, 2, L"2026-12-31T23:00:00Z", L"<Data Name='param1'>Servizio rotto</Data>")));
+        HealthContext k = context();
+        k.now_utc = t + 120 * minute;
+        k.boot_utc = t + 90 * minute;  // after every real failure (the 9:00 one included)
+        const auto sg = classify_events(skew, k);
+        const HealthGroup* s = find(sg, L"service");
+        REQUIRE(s);
+        CHECK(s->count == 5);
+        CHECK(s->last < k.now_utc);
+        CHECK(s->resolved == HealthGroup::Resolved::SinceBoot);
+    }
+
+    // «Da guardare» (WHEA): a restart is no proof, only the user's mark.
+    std::vector<RawEvent> whea = { from_xml(event_xml(L"Microsoft-Windows-WHEA-Logger", 18, 2, L"2026-12-06T08:00:00Z", L"")) };
+    HealthContext w = context();
+    w.now_utc = t + 120 * minute;
+    w.boot_utc = t + 60 * minute;
+    CHECK(find(classify_events(whea, w), L"whea")->status == Status::Attention);
+    w.resolved_until[L"whea"] = whea[0].time;
+    CHECK(find(classify_events(whea, w), L"whea")->status == Status::Ok);
+}
+
+TEST_CASE("SCM 7009: the service is the second value, not the timeout")
+{
+    std::vector<RawEvent> ev = {
+        from_xml(event_xml(L"Service Control Manager", 7009, 2, L"2026-12-06T08:00:00Z",
+                           L"<Data Name='param1'>30000</Data><Data Name='param2'>Steam Client Service</Data>")),
+    };
+    const auto groups = classify_events(ev, context());
+    const HealthGroup* failing = find(groups, L"service");
+    REQUIRE(failing);
+    REQUIRE(failing->details.size() == 1);
+    CHECK(failing->details[0].find(L"Steam Client Service") != std::wstring::npos);
+    CHECK(failing->details[0].find(L"30000") == std::wstring::npos);
+}
+
 TEST_CASE("Unknown warnings are dropped, unknown errors go to the harmless group")
 {
     std::vector<RawEvent> ev = {

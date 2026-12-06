@@ -71,6 +71,7 @@ void add_places(const Op& op, std::set<Place>& out)
         break;  // no registry key: the window checks again on WM_DISPLAYCHANGE
     case OpType::Appx:          // the package store changes at every Store update: checked when the window is activated
     case OpType::WingetSource:  // a file of winget's own
+    case OpType::AppSetting:    // the app's settings.dat: checked when the window is activated
         break;
     }
 }

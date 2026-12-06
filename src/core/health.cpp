@@ -146,7 +146,9 @@ Classified classify(const RawEvent& e, const HealthContext& ctx)
         return { L"disk-fs", std::format(L"Ntfs {}", id) };
     if (p == L"service control manager" &&
         (id == 7000 || id == 7001 || id == 7009 || id == 7023 || id == 7031 || id == 7034)) {
-        std::wstring name = e.value(L"param1");
+        // 7009: "A timeout was reached (%1 milliseconds) while waiting for the %2 service": the
+        // service is the second value.
+        std::wstring name = e.value(id == 7009 ? L"param2" : L"param1");
         if (name.empty())
             name = first_data(e);
         const std::wstring reason = e.value(L"param2");
@@ -252,6 +254,7 @@ std::vector<HealthGroup> classify_events(const std::vector<RawEvent>& events, co
 
     std::map<std::wstring, HealthGroup> groups;
     std::map<std::wstring, std::map<std::wstring, int>> detail_counts;
+    std::map<std::wstring, int64_t> future_last;  // groups with events dated after now
     const int64_t today = (ctx.now_utc + ctx.local_offset) / kTicksPerDay;
 
     for (const auto& e : events) {
@@ -275,7 +278,12 @@ std::vector<HealthGroup> classify_events(const std::vector<RawEvent>& events, co
             g.action = t.action;
         }
         ++g.count;
-        g.last = std::max(g.last, e.time);
+        // An event dated after now was written while the clock was ahead: it counts, but it does
+        // not say when the problem last happened (that would keep it «not fixed» for days).
+        if (ctx.now_utc == 0 || e.time <= ctx.now_utc + 5 * kTicksPerMinute)
+            g.last = std::max(g.last, e.time);
+        else
+            future_last[c.group] = std::max(future_last[c.group], e.time);
         const int64_t days_ago = today - (e.time + ctx.local_offset) / kTicksPerDay;
         if (days_ago >= 0 && days_ago < kTimelineDays)
             ++g.per_day[static_cast<size_t>(kTimelineDays - 1 - days_ago)];
@@ -286,6 +294,8 @@ std::vector<HealthGroup> classify_events(const std::vector<RawEvent>& events, co
 
     std::vector<HealthGroup> out;
     for (auto& [id, g] : groups) {
+        if (g.last == 0)
+            g.last = future_last[id];  // only events from a clock that was ahead: the best there is
         // Newest samples only.
         std::sort(g.samples.begin(), g.samples.end(), [](const RawEvent& a, const RawEvent& b) { return a.time > b.time; });
         if (g.samples.size() > kMaxSamples)
@@ -316,7 +326,24 @@ std::vector<HealthGroup> classify_events(const std::vector<RawEvent>& events, co
         if (id == L"service" && max_same >= 3)
             g.status = Status::Warning; // the same service fails again and again
 
-        switch (g.status) {
+        // Fixed? Marked by the user (until a newer event), or, for warnings only, nothing since
+        // Windows started at least half an hour ago. «Da guardare» (blue screens, disk, WHEA)
+        // can come back after days: a restart is no proof, only the user's mark turns them green.
+        g.original = g.status;
+        if (g.status == Status::Attention || g.status == Status::Warning) {
+            const auto mark = ctx.resolved_until.find(id);
+            if (mark != ctx.resolved_until.end() && g.last <= mark->second) {
+                g.resolved = HealthGroup::Resolved::ByUser;
+                g.status = Status::Ok;
+            } else if (g.status == Status::Warning && ctx.boot_utc > 0 && g.last < ctx.boot_utc &&
+                       ctx.now_utc - ctx.boot_utc >= 30 * kTicksPerMinute) {
+                g.resolved = HealthGroup::Resolved::SinceBoot;
+                g.status = Status::Ok;
+            }
+        }
+
+        switch (g.resolved != HealthGroup::Resolved::No ? Status::Unknown : g.status) {
+        case Status::Unknown: g.verdict = L"Risolto"; break;
         case Status::Attention: g.verdict = L"Da guardare"; break;
         case Status::Warning: g.verdict = L"Avviso"; break;
         case Status::Ok: g.verdict = L"Innocuo"; break;
@@ -332,9 +359,11 @@ std::vector<HealthGroup> classify_events(const std::vector<RawEvent>& events, co
     return out;
 }
 
-HealthContext health_context(const SystemSnapshot& s)
+HealthContext health_context(const SystemSnapshot& s, const std::map<std::wstring, int64_t>& resolved_until)
 {
     HealthContext c;
+    c.boot_utc = s.boot_time;
+    c.resolved_until = resolved_until;
     for (const auto& d : s.disks)
         if (!d.usb && d.number >= 0)
             c.internal_disks.insert(d.number);

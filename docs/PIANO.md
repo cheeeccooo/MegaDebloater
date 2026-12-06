@@ -307,6 +307,7 @@ Regole:
 
 - Scansione per disco delle cartelle più grandi, ad albero con barra proporzionale ("La tua cartella più grande è Desktop, 421 GB in 42.753 file").
 - Clic per aprire in Esplora file. Nessuna cancellazione da qui.
+- La lettura parte quando si apre la pagina (un disco alla volta, interrompibile), non segue junction e collegamenti e sfoltisce l'albero mentre legge: per ogni cartella restano le 40 voci più grandi e quelle sopra lo 0,2%, il resto diventa «altri N elementi». «La cartella più grande» scende dalla radice finché una cartella contiene almeno il 60% di quella sopra. I collegamenti fisici di Windows (WinSxS) possono far superare alla somma lo spazio usato: la pagina lo dice.
 
 ### 5.4 Programmi
 
@@ -366,6 +367,14 @@ Ogni gruppo ha:
   - spiegazione dei codici comuni (0xC004F213, 0x803F7001, 0xC004C003);
   - apertura di Impostazioni → Attivazione;
 - Windows Update: ultimo aggiornamento installato, riavvio in sospeso.
+
+
+**Quando un problema è risolto (decisione di dicembre 2026).** Un gruppo non resta giallo o arancione per 30 giorni dopo che il problema è sparito:
+
+- **avvisi** (gialli): se non è più successo da quando Windows è partito, e il PC è acceso da almeno 30 minuti, il gruppo diventa verde, «Risolto», con la data dell'avvio;
+- **da guardare** (arancioni: schermate blu, dischi, WHEA…) possono ripetersi a distanza di giorni, quindi un riavvio non basta: diventano verdi solo con **«Segna come risolto»** (salvato in `settings.json`, «Non è risolto» lo toglie);
+- in entrambi i casi, se succede di nuovo il gruppo torna subito del suo colore; il grafico dei 30 giorni resta;
+- gli eventi datati dopo l'ora attuale (orologio del PC andato avanti) contano ma non decidono «l'ultima volta».
 
 ### 5.6 Sistema: controllo capillare del PC
 
@@ -608,7 +617,7 @@ Decisione di dicembre 2026: niente Cronologia con «Annulla le modifiche». Un s
 ### 5.10 Impostazioni
 
 - Percorsi esclusi dalla pulizia.
-- Categorie selezionate di default.
+- Categorie selezionate di default (caselle; in `settings.json` solo quelle cambiate rispetto al piano).
 - Caselle Gmail collegate (aggiungi, scollega, nuovo codice) e mittenti bloccati (togli).
 - Versione dell'app.
 
@@ -638,6 +647,8 @@ Decisione di dicembre 2026: niente Cronologia con «Annulla le modifiche». Un s
      - Scrive il rapporto in `MegaDebloater_data\claude\report.md`, insieme a un `CLAUDE.md` che spiega cos'è il rapporto, come rigenerarlo con `--report` e la regola "non applicare modifiche al sistema senza chiedere".
      - Se trova Claude Code (`claude` nel PATH o in `%USERPROFILE%\.local\bin\claude.exe`), apre Windows Terminal in quella cartella con `claude "<domanda precompilata>"`, ad esempio "Leggi report.md e spiegami il gruppo «Blocchi del driver video»: cosa significa e cosa devo fare?".
      - Se Claude Code non è installato, il pulsante resta visibile ma spiega che Claude Code non è stato trovato e apre la pagina ufficiale di installazione. Nessun rapporto da mandare ad altri.
+     - Il rapporto si costruisce nell'app con quello che ha già letto (analisi, Debloat, avvio, programmi, pulizia): è immediato e coincide con le pagine.
+     - Claude Code non deve mai girare come amministratore: si avvia tramite la shell del desktop; se quella strada non riesce non si avvia niente (mai un avvio normale, che erediterebbe i diritti). La domanda viene ripulita dai caratteri che il terminale interpreterebbe (`;`, `&`, virgolette…). Senza Windows Terminal si usa il Prompt dei comandi.
 3. **Debloat della NVIDIA App con Claude Code.** La NVIDIA App **resta installata**: Francesco la usa. MegaDebloater avvia Claude Code collegato alla NVIDIA App, e Claude Code la ripulisce dalle funzioni che l'utente non usa.
 
    **Collegamento.**
@@ -646,7 +657,7 @@ Decisione di dicembre 2026: niente Cronologia con «Annulla le modifiche». Un s
    - In alternativa c'è il ponte stdio `C:\Program Files\NVIDIA Corporation\NVIDIA App\McpServer\NvAppMcpServer.exe`.
 
    **Il flusso** (pulsante "Ripulisci la NVIDIA App con Claude", visibile solo se c'è la NVIDIA App):
-   1. MegaDebloater controlla che Claude Code sia installato e che il server risponda: un processo NVIDIA in ascolto sulla porta 13508 (`GetExtendedTcpTable`). Se il server è spento, spiega dove attivarlo e aspetta.
+   1. MegaDebloater controlla che Claude Code sia installato e che il server risponda: qualcosa in ascolto su `127.0.0.1:13508` (`GetExtendedTcpTable`). Verificato sul PC di sviluppo: la porta risulta del processo System (PID 4), perché il server usa il servizio HTTP di Windows (http.sys), quindi il proprietario non si controlla. Se il server è spento, spiega dove attivarlo e offre «Controlla di nuovo». La scheda sta in Debloat › Gaming e input e compare solo se c'è `NvAppMcpServer.exe`.
    2. Prepara la cartella di lavoro `MegaDebloater_data\claude\nvidia\` con:
       - `.mcp.json` per Claude Code:
         ```json

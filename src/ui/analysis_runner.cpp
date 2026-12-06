@@ -93,7 +93,12 @@ void AnalysisRunner::work(std::stop_token stop)
     options.cancel = &cancel_;
     options.on_step = [this](const std::wstring& text) { set_progress(text); };
 
-    auto first = std::make_shared<Analysis>(analyze(collect_snapshot(options)));
+    std::map<std::wstring, int64_t> marks;
+    {
+        std::lock_guard lock(mutex_);
+        marks = marks_;
+    }
+    auto first = std::make_shared<Analysis>(analyze(collect_snapshot(options), marks));
     publish(first);
 
     if (!stop.stop_requested()) {
@@ -115,6 +120,23 @@ void AnalysisRunner::work(std::stop_token stop)
     set_progress(L"");
     running_ = false;
     MainWindow::request_redraw();
+}
+
+void AnalysisRunner::set_health_marks(std::map<std::wstring, int64_t> marks)
+{
+    std::lock_guard lock(mutex_);
+    marks_ = std::move(marks);
+}
+
+void AnalysisRunner::reclassify(std::map<std::wstring, int64_t> marks)
+{
+    set_health_marks(marks);
+    const auto current = result();
+    if (!current)
+        return;
+    auto again = std::make_shared<Analysis>(*current);
+    again->health = classify_events(again->snapshot.events, health_context(again->snapshot, marks));
+    publish(std::move(again));
 }
 
 std::shared_ptr<const Analysis> run_analysis_now()

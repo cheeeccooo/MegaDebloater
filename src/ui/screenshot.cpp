@@ -233,7 +233,18 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         state->sizes_done = true;
         programs_runner.set_state(std::move(state));
     }
-    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner, tweak_runner, programs_runner);
+    SpaceRunner space_runner;
+    {
+        // The real tree of the system drive, read here (read-only).
+        wchar_t windir[MAX_PATH] = {};
+        GetWindowsDirectoryW(windir, MAX_PATH);
+        auto r = std::make_shared<SpaceResult>();
+        r->drive = std::wstring(windir, 2);
+        r->scan = scan_space(r->drive + L"\\", nullptr, [](uint64_t, uint64_t) {});
+        r->scanned_at = fmt::now_utc_ticks();
+        space_runner.set_result(std::move(r));
+    }
+    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner, tweak_runner, programs_runner, space_runner);
     {
         // The real state of the catalog, read here (read-only), so the captures show it.
         SystemBackend backend;

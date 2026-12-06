@@ -7,6 +7,7 @@
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
 #include "ui/fonts.h"
+#include "core/claude.h"
 #include "ui/page_common.h"
 #include "ui/widgets.h"
 
@@ -114,6 +115,22 @@ void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const ch
     }
 }
 
+void AppShell::mark_health_resolved(const HealthGroup& g, bool resolved)
+{
+    if (resolved)
+        settings_.health_resolved[g.id] = g.last;
+    else
+        settings_.health_resolved.erase(g.id);
+    std::wstring error;
+    if (save_settings(settings_path(), settings_, &error)) {
+        settings_load_ = SettingsLoad::Ok;
+        log::info(std::wstring(L"Salute: «") + g.title + (resolved ? L"» segnato come risolto" : L"» di nuovo da guardare"));
+    } else {
+        log::error(L"Salute: impostazioni non salvate: " + error);
+    }
+    analysis_.reclassify(settings_.health_resolved);
+}
+
 void AppShell::draw_health_page()
 {
     const auto a = analysis_.result();
@@ -143,7 +160,7 @@ void AppShell::draw_health_page()
         else if (warnings > 1)
             summary += std::format(" · {} avvisi", warnings);
     }
-    if (!draw_analysis_header("Salute", summary))
+    if (!draw_analysis_header("Salute", summary, "Analizza di nuovo", prompt_health()))
         return;
 
     auto tab_label = [](const char* name, int n) { return n ? std::format("{} ({})", name, n) : std::string(name); };
@@ -234,9 +251,30 @@ void AppShell::draw_health_page()
                     ImGui::PopStyleColor();
                 }
             }
+            if (g.resolved == HealthGroup::Resolved::SinceBoot) {
+                ImGui::Dummy({ 0, px(4) });
+                status_dot(color::kOk);
+                ImGui::TextWrapped("Risolto: non è più successo da quando Windows è partito, %s.",
+                                   u8(fmt::when_utc_ticks(s.boot_time)).c_str());
+            } else if (g.resolved == HealthGroup::Resolved::ByUser) {
+                ImGui::Dummy({ 0, px(4) });
+                status_dot(color::kOk);
+                ImGui::TextWrapped("Segnato come risolto da te: se succede di nuovo, torna da guardare.");
+            }
             ImGui::Dummy({ 0, px(4) });
             if (secondary_button((glyph(icon::kOpenExternal) + "  Apri la cronologia di affidabilità##" + id).c_str()))
                 open_reliability_history();
+            if (g.resolved == HealthGroup::Resolved::ByUser) {
+                ImGui::SameLine(0, px(8));
+                if (secondary_button(("Non è risolto##" + id).c_str()))
+                    mark_health_resolved(g, false);
+            } else if (g.resolved == HealthGroup::Resolved::No && (g.status == Status::Attention || g.status == Status::Warning)) {
+                ImGui::SameLine(0, px(8));
+                if (secondary_button(("Segna come risolto##" + id).c_str()))
+                    mark_health_resolved(g, true);
+            }
+            ImGui::SameLine(0, px(8));
+            claude_button(id.c_str(), prompt_health_group(g.title));
             ImGui::Dummy({ 0, px(6) });
             small_heading("Dal registro di Windows");
             for (const auto& e : g.samples) {

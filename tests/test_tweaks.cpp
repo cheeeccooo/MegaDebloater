@@ -82,6 +82,8 @@ struct FakeBackend : Backend {
         if (it == others.end()) {
             if (op.type == OpType::Appx || op.type == OpType::WingetSource)
                 return Value::of_text(L"present");  // a fresh Windows has its apps and msstore
+            if (op.type == OpType::AppSetting)
+                return Value::absent();  // the app's defaults
             if (error)
                 *error = L"non c'è";
             return std::nullopt;
@@ -126,7 +128,7 @@ struct FakeBackend : Backend {
             keys.erase(k);
             return true;
         }
-        if (!others.count(id(op)) && op.type != OpType::Appx && op.type != OpType::WingetSource) {
+        if (!others.count(id(op)) && op.type != OpType::Appx && op.type != OpType::WingetSource && op.type != OpType::AppSetting) {
             if (error)
                 *error = L"non c'è";
             return false;
@@ -144,7 +146,8 @@ struct FakeBackend : Backend {
         // Apps and winget's source are "present" when not written: the same as written "present".
         auto normal = [](std::map<std::wstring, Value> m) {
             std::erase_if(m, [](const auto& kv) {
-                return (kv.first.rfind(L"appx|", 0) == 0 || kv.first.rfind(L"winget-source|", 0) == 0) && kv.second.text == L"present";
+                return ((kv.first.rfind(L"appx|", 0) == 0 || kv.first.rfind(L"winget-source|", 0) == 0) && kv.second.text == L"present") ||
+                       (kv.first.rfind(L"app-setting|", 0) == 0 && !kv.second.present);
             });
             return m;
         };

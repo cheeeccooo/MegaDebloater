@@ -5,6 +5,7 @@
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
 #include "ui/fonts.h"
+#include "core/claude.h"
 #include "ui/page_common.h"
 #include "ui/widgets.h"
 
@@ -138,7 +139,7 @@ void AppShell::draw_system_page()
         if (c.unknown)
             summary += std::format(" · {} non lette", c.unknown);
     }
-    if (!draw_analysis_header("Sistema", summary, "Rileggi"))
+    if (!draw_analysis_header("Sistema", summary, "Rileggi", prompt_system()))
         return;
 
     // Actions on the reference. Saving writes only reference.json in the app's data folder.

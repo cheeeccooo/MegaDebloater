@@ -119,6 +119,27 @@ std::optional<Step> parse_step(const json& o, std::wstring& why)
         s.value = Value::of_text(start);
         return s;
     }
+    case OpType::AppSetting: {
+        s.op.key = wstr(o, "package");
+        s.op.name = wstr(o, "name");
+        const bool family_ok = s.op.key.find(L'_') != std::wstring::npos &&
+                               std::all_of(s.op.key.begin(), s.op.key.end(), [](wchar_t c) { return iswalnum(c) || c == L'.' || c == L'_' || c == L'-'; });
+        if (!family_ok || s.op.name.rfind(L"LocalState\\", 0) != 0 || s.op.name.size() <= 11) {
+            why = L"impostazione di app non valida: " + s.op.key + L" " + s.op.name;
+            return std::nullopt;
+        }
+        if (o.value("deleteValue", false)) {
+            s.value = Value::absent();
+            return s;
+        }
+        const auto v = o.find("value");
+        if (v == o.end() || !v->is_boolean()) {
+            why = L"l'impostazione di app vuole «value» vero o falso: " + s.op.name;
+            return std::nullopt;
+        }
+        s.value = Value::of_text(v->get<bool>() ? L"true" : L"false");
+        return s;
+    }
     case OpType::Appx:
     case OpType::WingetSource: {
         const std::wstring state = wstr(o, "state");

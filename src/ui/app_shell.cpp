@@ -101,9 +101,9 @@ const char* section_slug(Section s)
 }
 
 AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail,
-                   TweakRunner& tweaks, ProgramsRunner& programs)
+                   TweakRunner& tweaks, ProgramsRunner& programs, SpaceRunner& space)
     : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths)), mail_(mail), tweaks_(tweaks),
-      programs_(programs)
+      programs_(programs), space_(space)
 {
     catalog_ = tweaks::load_catalog(&catalog_error_);
     if (!catalog_)
@@ -114,6 +114,7 @@ AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cl
     if (!mail_guide_)
         log::error(L"Posta: la guida incorporata non si legge");
     settings_load_ = load_settings(settings_path(), settings_, &settings_error_);
+    analysis_.set_health_marks(settings_.health_resolved);
     if (settings_load_ == SettingsLoad::Invalid)
         log::error(L"Impostazioni non leggibili, pulizia bloccata: " + settings_error_);
 }
@@ -171,6 +172,7 @@ void AppShell::draw()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { px(28), px(24) });
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { px(8), px(8) });
     draw_tweak_confirmations();
+    draw_claude_dialog();
     ImGui::PopStyleVar(2);
     ImGui::End();
 }
@@ -259,6 +261,9 @@ void AppShell::draw_content()
     case Section::Programs:
         draw_programs_page();
         break;
+    case Section::Space:
+        draw_space_page();
+        break;
     case Section::Mail:
         draw_account_banner();
         draw_mail_page();
@@ -326,6 +331,7 @@ void AppShell::draw_settings_page()
     end_card();
 
     draw_cleanup_settings_card();
+    draw_cleanup_defaults_card();
     draw_mail_settings_card();
 
     begin_card("##data");

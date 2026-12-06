@@ -25,7 +25,8 @@ struct Analysis {
 };
 
 // Builds the derived parts (health groups, checks) from a snapshot.
-Analysis analyze(SystemSnapshot snapshot);
+// `resolved_until`: health groups the user marked as fixed (settings.json).
+Analysis analyze(SystemSnapshot snapshot, const std::map<std::wstring, int64_t>& resolved_until = {});
 
 // State of a catalog item, read without changing anything.
 struct CatalogReportRow {

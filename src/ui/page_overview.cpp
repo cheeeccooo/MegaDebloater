@@ -5,6 +5,7 @@
 #include "ui/app_shell.h"
 #include "ui/cleanup_runner.h"
 #include "ui/fonts.h"
+#include "core/claude.h"
 #include "ui/page_common.h"
 #include "ui/widgets.h"
 
@@ -153,7 +154,7 @@ void draw_volume(const SystemSnapshot& s, const VolumeInfo& v, bool measuring, u
 
 } // namespace
 
-bool AppShell::draw_analysis_header(const char* title, const std::string& summary, const char* button)
+bool AppShell::draw_analysis_header(const char* title, const std::string& summary, const char* button, const std::wstring& claude_prompt)
 {
     const auto result = analysis_.result();
     // The page is capped in width (very wide monitors): right-align to the cap, not to the window.
@@ -178,9 +179,16 @@ bool AppShell::draw_analysis_header(const char* title, const std::string& summar
 
     const std::string label = glyph(icon::kRefresh) + "  " + button;
     const float bw = ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
+    const float cw = claude_prompt.empty() ? 0.0f : claude_button_width() + px(8);
     // SameLine(x) would add the page group's offset: place the button with SetCursorPosX instead.
     ImGui::SameLine();
-    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + px(12), right_edge - bw));
+    ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + px(12), right_edge - bw - cw));
+    if (!claude_prompt.empty()) {
+        ImGui::BeginDisabled(!result);
+        claude_button(title, claude_prompt);
+        ImGui::EndDisabled();
+        ImGui::SameLine(0, px(8));
+    }
     ImGui::BeginDisabled(running);
     if (secondary_button(label.c_str()))
         analysis_.start();
@@ -202,7 +210,7 @@ void AppShell::draw_overview_page()
 {
     const auto a = analysis_.result();
     const std::string title = a ? u8(pc_display_name(a->snapshot)) : std::string("Panoramica");
-    if (!draw_analysis_header(title.c_str(), ""))
+    if (!draw_analysis_header(title.c_str(), "", "Analizza di nuovo", prompt_overview()))
         return;
     const SystemSnapshot& s = a->snapshot;
 
@@ -322,8 +330,18 @@ void AppShell::draw_overview_page()
         if (section_row("##s_clean", icon::kBroom, "Pulizia", summary, number, color::kRemovable))
             select(Section::Cleanup);
     }
-    if (section_row("##s_space", icon::kHardDrive, "Spazio", "Arriva con la tappa M6", "", color::kText))
-        select(Section::Space);
+    {
+        std::string summary = "Le cartelle più grandi di ogni disco";
+        for (const auto& v : a->snapshot.volumes)
+            if (v.system)
+                if (const auto r = space_.result(v.letter)) {
+                    const SpaceNode* big = largest_folder(r->scan.root);
+                    if (big != &r->scan.root)
+                        summary = "La cartella più grande è " + u8(big->name) + ", " + u8(fmt::bytes(big->bytes));
+                }
+        if (section_row("##s_space", icon::kHardDrive, "Spazio", summary, "", color::kText))
+            select(Section::Space);
+    }
     {
         const auto programs = programs_.state();
         std::string summary = "Li sto leggendo…", number;

@@ -76,7 +76,7 @@ bool open_folder(const std::filesystem::path& folder)
 namespace {
 
 // Raymond Chen's method: ask the desktop's Explorer (which runs unelevated) to do the ShellExecute.
-bool shell_execute_unelevated(const std::wstring& url)
+bool shell_execute_unelevated(const std::wstring& url, const std::wstring& args = {}, const std::wstring& dir = {})
 {
     wil::com_ptr_nothrow<IShellWindows> windows;
     if (FAILED(CoCreateInstance(CLSID_ShellWindows, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&windows))))
@@ -101,6 +101,18 @@ bool shell_execute_unelevated(const std::wstring& url)
         return false;
     wil::unique_bstr file(SysAllocString(url.c_str()));
     wil::unique_bstr verb(SysAllocString(L"open"));
+    wil::unique_bstr args_b(SysAllocString(args.c_str()));
+    wil::unique_bstr dir_b(SysAllocString(dir.c_str()));
+    VARIANT vargs{};
+    if (!args.empty()) {
+        vargs.vt = VT_BSTR;
+        vargs.bstrVal = args_b.get();
+    }
+    VARIANT vdir{};
+    if (!dir.empty()) {
+        vdir.vt = VT_BSTR;
+        vdir.bstrVal = dir_b.get();
+    }
     VARIANT vfile{};
     vfile.vt = VT_BSTR;
     vfile.bstrVal = file.get();
@@ -110,7 +122,7 @@ bool shell_execute_unelevated(const std::wstring& url)
     VARIANT vshow{};
     vshow.vt = VT_I4;
     vshow.lVal = SW_SHOWNORMAL;
-    return SUCCEEDED(shell->ShellExecute(file.get(), empty, empty, vverb, vshow));
+    return SUCCEEDED(shell->ShellExecute(file.get(), vargs, vdir, vverb, vshow));
 }
 
 bool process_elevated()
@@ -137,6 +149,17 @@ bool open_windows_setting(const std::wstring& link)
     if (process_elevated() && shell_execute_unelevated(link))
         return true;
     const auto result = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", link.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    return result > 32;
+}
+
+bool launch_unelevated(const std::wstring& file, const std::wstring& args, const std::wstring& dir)
+{
+    // Elevated: only through the desktop shell. If that fails, nothing is started: falling back to
+    // ShellExecute would give the program administrator rights.
+    if (process_elevated())
+        return shell_execute_unelevated(file, args, dir);
+    const auto result = reinterpret_cast<INT_PTR>(
+        ShellExecuteW(nullptr, L"open", file.c_str(), args.empty() ? nullptr : args.c_str(), dir.empty() ? nullptr : dir.c_str(), SW_SHOWNORMAL));
     return result > 32;
 }
 

@@ -637,11 +637,11 @@ json j_reference(const ReportInput& in)
 
 } // namespace
 
-Analysis analyze(SystemSnapshot snapshot)
+Analysis analyze(SystemSnapshot snapshot, const std::map<std::wstring, int64_t>& resolved_until)
 {
     Analysis a;
     a.snapshot = std::move(snapshot);
-    a.health = classify_events(a.snapshot.events, health_context(a.snapshot));
+    a.health = classify_events(a.snapshot.events, health_context(a.snapshot, resolved_until));
     a.setup = setup_checks(a.snapshot);
     a.disk_health = disk_health_checks(a.snapshot);
     a.security = security_checks(a.snapshot);

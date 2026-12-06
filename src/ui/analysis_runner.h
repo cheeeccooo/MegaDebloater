@@ -3,6 +3,7 @@
 #include "core/report.h"
 
 #include <atomic>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -30,6 +31,11 @@ public:
     // Incremented at every publication: the pages compare it to refresh what they derive.
     unsigned generation() const { return generation_.load(); }
 
+    // Health groups the user marked as fixed: used by the next analysis.
+    void set_health_marks(std::map<std::wstring, int64_t> marks);
+    // The current result classified again with new marks (fast: nothing is read again).
+    void reclassify(std::map<std::wstring, int64_t> marks);
+
     // For --screenshot: a result computed elsewhere, synchronously.
     void set_result(std::shared_ptr<const Analysis> analysis);
 
@@ -40,6 +46,7 @@ private:
 
     mutable std::mutex mutex_;
     std::shared_ptr<const Analysis> result_;
+    std::map<std::wstring, int64_t> marks_;
     std::wstring progress_;
     std::atomic<bool> running_{ false };
     std::atomic<bool> measuring_space_{ false };

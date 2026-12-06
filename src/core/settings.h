@@ -4,6 +4,7 @@
 // written until something is changed.
 
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -22,7 +23,12 @@ struct BlockedSender {
 struct Settings {
     // The Pulizia never touches these folders nor anything inside them (plan, 5.2).
     std::vector<std::filesystem::path> excluded_paths;
+    // Categories of the Pulizia chosen (or not) when the page opens, where the user changed the
+    // plan's default (plan, 5.10). Category id -> chosen.
+    std::map<std::string, bool> cleanup_defaults;
     std::vector<BlockedSender> blocked_senders;
+    // Salute: groups marked as fixed -> time of their last event then (UTC ticks).
+    std::map<std::wstring, int64_t> health_resolved;
 };
 
 std::string settings_to_json(const Settings& s);

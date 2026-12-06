@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/cleanup.h"
+#include "core/health.h"
 #include "core/reference.h"
 #include "core/settings.h"
 #include "core/mail/guide.h"
@@ -8,6 +9,7 @@
 #include "core/tweaks/setup_actions.h"
 #include "ui/mail_runner.h"
 #include "ui/programs_runner.h"
+#include "ui/space_runner.h"
 #include "ui/tweak_runner.h"
 #include "platform/elevation.h"
 
@@ -42,7 +44,7 @@ class CleanupRunner;
 class AppShell {
 public:
     AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail,
-             TweakRunner& tweaks, ProgramsRunner& programs);
+             TweakRunner& tweaks, ProgramsRunner& programs, SpaceRunner& space);
     void draw();
     void select(Section s) { current_ = s; }
     // For --screenshot: open the first group of each page so the captures show the details too.
@@ -73,9 +75,22 @@ private:
     // Pages with data (page_overview.cpp, page_health.cpp, page_setup.cpp).
     void draw_overview_page();
     void draw_health_page();
+    void mark_health_resolved(const HealthGroup& g, bool resolved);
     void draw_system_page();
     // Title, "Ultima analisi: ..." and the button to run it again. Returns false while there is no result yet.
-    bool draw_analysis_header(const char* title, const std::string& summary, const char* button = "Analizza di nuovo");
+    bool draw_analysis_header(const char* title, const std::string& summary, const char* button = "Analizza di nuovo",
+                              const std::wstring& claude_prompt = {});
+
+    // «Chiedi a Claude» (page_claude.cpp): report.md and CLAUDE.md in data\claude, then Claude Code
+    // in a terminal with the question.
+    std::string current_report() const;
+    void ask_claude(const std::wstring& prompt);
+    bool claude_button(const char* id, const std::wstring& prompt, bool small = false);
+    float claude_button_width() const;
+    void draw_claude_dialog();
+    // The NVIDIA App flow (plan, 6.3), in Debloat › Gaming e input.
+    void ask_claude_nvidia();
+    void draw_nvidia_card();
     // With `fixes`, the checks that can be fixed here get a checkbox (Sistema).
     void draw_check_groups(const std::vector<CheckGroup>& groups, const char* id_prefix, bool fixes = false);
     void draw_reference_card();
@@ -87,6 +102,8 @@ private:
     void draw_cleanup_page();
     void draw_cleanup_settings_card();
     void sync_cleanup_selection();
+    bool cleanup_default(const CleanupCategory& c) const;  // chosen when the page opens
+    void draw_cleanup_defaults_card();
     void poll_cleanup();  // every frame: new scans, finished cleanings, pending recalculation
     std::filesystem::path settings_path() const { return info_.data_dir / kSettingsFileName; }
 
@@ -98,6 +115,10 @@ private:
     void poll_mail();
     void draw_mail_connect_card(const MailState& s);
     bool save_mail_settings(const std::wstring& what);  // after a change of the blocked senders
+
+    // Spazio (page_space.cpp).
+    void draw_space_page();
+    void draw_space_tree(const SpaceNode& node, float indent);
 
     // Programmi (page_programs.cpp).
     void poll_programs();
@@ -217,6 +238,18 @@ private:
     bool leftovers_confirm_ = false;
     bool show_leftover_result_ = false;
     unsigned programs_leftovers_seen_ = 0;
+
+    // Spazio.
+    SpaceRunner& space_;
+    int space_drive_ = 0;
+    std::set<std::wstring> space_started_;  // drives read automatically once
+
+    // Chiedi a Claude.
+    bool claude_dialog_ = false;
+    bool claude_missing_ = false;
+    std::wstring claude_message_;
+    unsigned long long nvidia_checked_at_ = 0;
+    bool nvidia_installed_ = false, nvidia_listening_ = false;
 };
 
 } // namespace md::ui

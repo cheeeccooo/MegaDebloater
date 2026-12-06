@@ -113,7 +113,9 @@ int run_report(const CommandLine& cl, const std::function<void(const std::wstrin
 
     CollectOptions options;
     options.measure_space = cl.section.empty() || cl.section == L"spazio";
-    Analysis analysis = analyze(collect_snapshot(options));
+    Settings marks_from;
+    load_settings(executable_directory() / kDataDirName / kSettingsFileName, marks_from);
+    Analysis analysis = analyze(collect_snapshot(options), marks_from.health_resolved);
 
     const std::filesystem::path data = executable_directory() / kDataDirName;
     ReportInput input{ analysis, std::nullopt, {} };
@@ -284,7 +286,8 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
         mail.reload();
         ui::TweakRunner tweaks(data.root / L"ripristino");
         ui::ProgramsRunner programs(data.root / L"ripristino");
-        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail, tweaks, programs);
+        ui::SpaceRunner space;
+        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail, tweaks, programs, space);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
             // Read-only: the first thing the user sees is the state of the PC and what can be removed.

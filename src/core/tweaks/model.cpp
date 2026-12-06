@@ -17,6 +17,7 @@ constexpr TypeName kTypeNames[] = {
     { OpType::PowerScheme, L"power-scheme" },   { OpType::PowerSetting, L"power-setting" },
     { OpType::DisplayRefresh, L"display-refresh" }, { OpType::SystemProtection, L"system-protection" },
     { OpType::Appx, L"appx" },                  { OpType::WingetSource, L"winget-source" },
+    { OpType::AppSetting, L"app-setting" },
 };
 
 std::wstring string_of(const std::vector<uint8_t>& data)
@@ -173,6 +174,8 @@ std::wstring describe_target(const Op& op)
         return L"App " + op.key.substr(0, op.key.find(L'_'));
     case OpType::WingetSource:
         return L"Sorgente «" + op.key + L"» di winget";
+    case OpType::AppSetting:
+        return L"App " + op.key.substr(0, op.key.find(L'_')) + L" → " + op.name.substr(op.name.find_last_of(L'\\') + 1);
     }
     return op.key;
 }
@@ -261,6 +264,10 @@ std::wstring describe_value(const Op& op, const Value& v)
         return v.text == L"present" ? L"installata" : v.text == L"absent" ? L"tolta per tutti gli utenti" : v.text;
     case OpType::WingetSource:
         return v.text == L"present" ? L"presente" : v.text == L"absent" ? L"tolta" : v.text;
+    case OpType::AppSetting:
+        if (!v.present)
+            return L"(predefinito dell'app)";
+        return v.text == L"true" ? L"sì" : v.text == L"false" ? L"no" : v.text;
     }
     return v.text;
 }

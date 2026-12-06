@@ -78,6 +78,7 @@ public:
         FILETIME now{};
         GetSystemTimeAsFileTime(&now);
         s_.taken_at = (static_cast<int64_t>(now.dwHighDateTime) << 32) | now.dwLowDateTime;
+        s_.boot_time = s_.taken_at - static_cast<int64_t>(GetTickCount64()) * 10'000;
 
         step(L"Lettura del PC e del processore…");
         timed(L"computer", [&] { computer(); });

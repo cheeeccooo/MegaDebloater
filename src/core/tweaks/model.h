@@ -25,6 +25,8 @@ enum class OpType {
     Appx,              // key = package family name; text = "present", "absent" (absent: removed for every
                        // user and deprovisioned; present again: from the Microsoft Store page)
     WingetSource,      // key = source name ("msstore"); text = "present", "absent"
+    AppSetting,        // key = package family, name = "LocalState\Value" in the app's settings.dat; text =
+                       // "true", "false"; absent = the app's own default
 };
 
 const wchar_t* op_type_name(OpType t);  // "registry", "registry-key", "service", ...

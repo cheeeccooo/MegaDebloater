@@ -1,5 +1,6 @@
 #include "platform/system_ops.h"
 
+#include "platform/app_settings.h"
 #include "platform/programs.h"
 #include "platform/winget.h"
 
@@ -524,6 +525,15 @@ std::optional<Value> SystemBackend::read(const Op& op, std::wstring* error)
         }
         return Value::of_text(*present ? L"present" : L"absent");
     }
+    case OpType::AppSetting: {
+        std::wstring why;
+        const auto v = read_app_bool(op.key, op.name, &why);
+        if (!v) {
+            fail(error, why);
+            return std::nullopt;
+        }
+        return v->present ? Value::of_text(v->value ? L"true" : L"false") : Value::absent();
+    }
     case OpType::WingetSource: {
         std::wstring why;
         const auto present = winget_source_present(op.key, &why);
@@ -594,6 +604,8 @@ bool SystemBackend::write(const Op& op, const Value& v, std::wstring* error)
         return write_appx(op.key, v.text == L"present", error);
     case OpType::WingetSource:
         return winget_source_set(op.key, v.text == L"present", error);
+    case OpType::AppSetting:
+        return write_app_bool(op.key, op.name, AppBool{ v.present, v.text == L"true" }, error);
     }
     return fail(error, L"operazione sconosciuta");
 }

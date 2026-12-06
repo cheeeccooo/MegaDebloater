@@ -32,6 +32,10 @@ bool open_https_url(const std::wstring& url);
 // Anything else is refused. Needs COM on the calling thread.
 bool open_windows_setting(const std::wstring& link);
 
+// Starts a program with the user's normal rights: from an elevated process through the desktop
+// shell (never elevated, even if that fails). Needs COM on the calling thread.
+bool launch_unelevated(const std::wstring& file, const std::wstring& args, const std::wstring& dir);
+
 // Opens the page of a package in the Microsoft Store ("ms-windows-store://pdp/?PFN=<family>"),
 // with the user's normal rights. The family name must look like one. Needs COM on the thread.
 bool open_store_package_page(const std::wstring& family);
