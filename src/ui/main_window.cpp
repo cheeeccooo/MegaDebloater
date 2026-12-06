@@ -35,6 +35,7 @@ constexpr int kMinHeight = 620;
 
 HWND g_hwnd = nullptr;
 std::function<std::wstring()> g_close_guard;
+std::function<void()> g_activate_hook;
 
 int scaled(int logical, UINT dpi) { return MulDiv(logical, static_cast<int>(dpi), 96); }
 
@@ -78,6 +79,11 @@ HWND MainWindow::handle()
 void MainWindow::set_close_guard(std::function<std::wstring()> guard)
 {
     g_close_guard = std::move(guard);
+}
+
+void MainWindow::set_activate_hook(std::function<void()> hook)
+{
+    g_activate_hook = std::move(hook);
 }
 
 void MainWindow::request_redraw()
@@ -250,6 +256,16 @@ LRESULT MainWindow::handle_message(UINT msg, WPARAM wparam, LPARAM lparam)
     case WM_SYSCOMMAND:
         if ((wparam & 0xFFF0) == SC_KEYMENU) // no beep / menu on Alt
             return 0;
+        break;
+
+    case WM_ACTIVATEAPP:
+        if (wparam && g_activate_hook)
+            g_activate_hook();
+        break;
+
+    case WM_DISPLAYCHANGE:
+        if (g_activate_hook)
+            g_activate_hook();
         break;
 
     case kRedrawMessage:

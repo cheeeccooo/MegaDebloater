@@ -278,11 +278,32 @@ void AppShell::draw_overview_page()
                                   health_warnings),
                     badge(health_attention, health_warnings), badge_color(health_attention, health_warnings)))
         select(Section::Health);
-    if (section_row("##s_setup", icon::kChecklist, "Primo avvio",
+    int suggested_tweaks = 0;
+    if (catalog_)
+        for (const auto& it : catalog_->items) {
+            const auto* st = tweak_state(it.id);
+            if (it.suggested && st && st->readable && !st->active && it.valid_for(a->snapshot.windows.version.build))
+                ++suggested_tweaks;
+        }
+    if (section_row("##s_setup", icon::kChecklist, "Sistema",
                     with_warnings(std::format("{} da sistemare", setup.attention), setup.warning) +
                         std::format(" · {} già a posto su {}", setup.ok, setup.total()),
                     badge(setup.attention, setup.warning), badge_color(setup.attention, setup.warning)))
-        select(Section::Setup);
+        select(Section::System);
+    {
+        int starting = 0;
+        if (tweak_states_)
+            for (const auto& e : tweak_states_->startup)
+                starting += e.enabled ? 1 : 0;
+        std::string summary = suggested_tweaks == 1 ? std::string("1 impostazione consigliata da attivare")
+                              : suggested_tweaks    ? std::format("{} impostazioni consigliate da attivare", suggested_tweaks)
+                                                    : std::string("Impostazioni consigliate tutte attive");
+        if (tweak_states_)
+            summary += starting == 1 ? std::string(" · 1 programma all'avvio") : std::format(" · {} programmi all'avvio", starting);
+        if (section_row("##s_debloat", icon::kDebloat, "Debloat", summary, suggested_tweaks ? std::to_string(suggested_tweaks) : "",
+                        color::kAttention))
+            select(Section::Debloat);
+    }
     {
         std::string summary = "Calcolo in corso…";
         std::string number;
@@ -321,10 +342,6 @@ void AppShell::draw_overview_page()
     end_card();
 
     ImGui::Dummy({ 0, px(4) });
-    if (const HistoryEntry* last = last_entry(history_, { L"pulizia" }))
-        icon_text(icon::kBroom, color::kTextSecondary,
-                  std::format("Ultima pulizia: {}, liberati {}", u8(fmt::when_utc_ticks(last->time)), u8(fmt::bytes(last->freed_bytes)))
-                      .c_str());
     icon_text(icon::kShield, color::kOk, "Niente viene cancellato senza la tua conferma.");
 }
 

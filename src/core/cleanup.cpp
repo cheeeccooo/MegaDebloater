@@ -827,24 +827,6 @@ std::wstring free_space_change(const std::wstring& drive, uint64_t before, uint6
     return L"Spazio libero su " + drive + L" " + fmt::bytes(before) + L" prima, " + fmt::bytes(after) + L" dopo (" + change + L").";
 }
 
-HistoryEntry history_entry_for(const CleanupRun& run)
-{
-    HistoryEntry e;
-    e.time = run.finished;
-    e.section = L"pulizia";
-    e.title = L"Pulizia";
-    e.summary = cleanup_summary(run.freed(), run.skipped_files());
-    if (run.cancelled)
-        e.summary += L" · interrotta";
-    e.freed_bytes = run.freed();
-    e.skipped_files = run.skipped_files();
-    e.free_before = run.free_before;
-    e.free_after = run.free_after;
-    for (const auto& r : run.results)
-        e.items.push_back({ r.title, result_detail(r), r.freed, r.ran && r.ok });
-    return e;
-}
-
 std::vector<fs::path> chromium_cache_folders(const fs::path& user_data)
 {
     std::vector<fs::path> out;

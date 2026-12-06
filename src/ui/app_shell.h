@@ -1,24 +1,27 @@
 #pragma once
 
 #include "core/cleanup.h"
-#include "core/history.h"
 #include "core/reference.h"
 #include "core/settings.h"
 #include "core/mail/guide.h"
+#include "core/tweaks/catalog.h"
+#include "core/tweaks/setup_actions.h"
 #include "ui/mail_runner.h"
+#include "ui/tweak_runner.h"
 #include "platform/elevation.h"
 
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
 
 namespace md::ui {
 
-enum class Section { Overview, Cleanup, Space, Programs, Health, Mail, Setup, History, Settings };
+enum class Section { Overview, Cleanup, Space, Programs, Health, Mail, System, Debloat, Settings };
 inline constexpr int kSectionCount = 9;
 
-// ASCII name of a section, used for screenshot file names ("panoramica", "primo-avvio"...).
+// ASCII name of a section, used for screenshot file names ("panoramica", "sistema"...).
 const char* section_slug(Section s);
 
 // Facts gathered at startup and shown in Settings.
@@ -37,12 +40,23 @@ class CleanupRunner;
 // Sidebar + current page. Pure UI: draws one frame per call.
 class AppShell {
 public:
-    AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail);
+    AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail,
+             TweakRunner& tweaks);
     void draw();
     void select(Section s) { current_ = s; }
     // For --screenshot: open the first group of each page so the captures show the details too.
     void expand_examples();
     void expand(const std::string& id) { expanded_.insert(id); }
+    void set_debloat_tab(int tab) { debloat_tab_ = tab; }
+    // For --screenshot: the confirmation dialog of three catalog items.
+    void show_tweak_preview_example();
+    void close_tweak_dialog()
+    {
+        tweak_confirm_ = TweakConfirm::None;
+        tweak_request_.reset();
+    }
+    // Every item whose state is read: the catalog valid for this build and the fixes of Sistema.
+    std::vector<tweaks::Item> tweak_items_all() const;
     // Excluded paths of settings.json, for the first cleanup calculation.
     const std::vector<std::filesystem::path>& excluded_paths() const;
     // False while settings.json cannot be read: the excluded paths are unknown.
@@ -58,24 +72,22 @@ private:
     // Pages with data (page_overview.cpp, page_health.cpp, page_setup.cpp).
     void draw_overview_page();
     void draw_health_page();
-    void draw_setup_page();
+    void draw_system_page();
     // Title, "Ultima analisi: ..." and the button to run it again. Returns false while there is no result yet.
     bool draw_analysis_header(const char* title, const std::string& summary, const char* button = "Analizza di nuovo");
-    void draw_check_groups(const std::vector<CheckGroup>& groups, const char* id_prefix);
+    // With `fixes`, the checks that can be fixed here get a checkbox (Sistema).
+    void draw_check_groups(const std::vector<CheckGroup>& groups, const char* id_prefix, bool fixes = false);
     void draw_reference_card();
     void save_reference_now();
     void compare_with_reference();
     std::filesystem::path reference_path() const;
 
-    // Pulizia, Cronologia and the cleanup part of Impostazioni (page_cleanup.cpp, page_history.cpp).
+    // Pulizia and the cleanup part of Impostazioni (page_cleanup.cpp).
     void draw_cleanup_page();
-    void draw_history_page();
     void draw_cleanup_settings_card();
     void sync_cleanup_selection();
     void poll_cleanup();  // every frame: new scans, finished cleanings, pending recalculation
-    void reload_history();
     std::filesystem::path settings_path() const { return info_.data_dir / kSettingsFileName; }
-    std::filesystem::path history_path() const { return info_.data_dir / kHistoryFileName; }
 
     // Posta and its card in Impostazioni (page_mail.cpp).
     void draw_mail_page();
@@ -86,6 +98,23 @@ private:
     void draw_mail_connect_card(const MailState& s);
     bool save_mail_settings(const std::wstring& what);  // after a change of the blocked senders
 
+    // Debloat (page_debloat.cpp); fixes of Sistema, dialogs and results (page_tweaks.cpp).
+    void poll_tweaks();
+    void draw_debloat_page();
+    void draw_catalog_tab(const std::wstring& tab);
+    void draw_startup_tab();
+    void draw_setup_apply_card();
+    void draw_check_fix(const CheckItem& check);
+    void draw_tweak_progress_and_result();
+    // Something changed outside the app: what, and «Ricarica». Every change is blocked until then.
+    void draw_outside_change_banner();
+    // Reads again the switches, the programs at startup and the Sistema check; forgets the choices.
+    void reload_system_state();
+    void draw_tweak_confirmations();
+    void ask_tweak_confirmation(TweakRequest request);
+    const tweaks::ItemState* tweak_state(const std::wstring& id) const;
+    const tweaks::SetupAction* setup_action_for(const std::wstring& check_id) const;
+
     bool is_expanded(const std::string& id) const { return expanded_.count(id) != 0; }
     void toggle(const std::string& id);
 
@@ -93,10 +122,10 @@ private:
     AnalysisRunner& analysis_;
     Section current_ = Section::Overview;
     int health_tab_ = 0;
-    int setup_tab_ = 0;
+    int debloat_tab_ = 0;
     std::set<std::string> expanded_;
 
-    // Reference (Primo avvio).
+    // Reference (Sistema).
     std::optional<ReferenceComparison> comparison_;
     std::optional<Reference> compared_reference_;
     unsigned comparison_generation_ = 0;
@@ -113,8 +142,6 @@ private:
     std::wstring settings_error_;    // why settings.json cannot be read
     std::wstring settings_message_;  // result of the last change in Impostazioni
     bool settings_message_ok_ = true;
-    std::vector<HistoryEntry> history_;
-    std::wstring history_error_;
     std::set<std::wstring> cleanup_selected_;
     std::set<std::wstring> cleanup_known_;  // categories already seen: their checkbox is the user's choice
     unsigned cleanup_seen_generation_ = 0;
@@ -144,7 +171,27 @@ private:
     std::set<SenderKey> mail_selected_;
     MailConfirm mail_confirm_ = MailConfirm::None;
     std::string mail_disconnect_;
-    unsigned mail_history_seen_ = 0;
+
+    // Debloat and the fixes of Sistema.
+    enum class TweakConfirm { None, Preview, Advanced, RestoreFailed };
+    TweakRunner& tweaks_;
+    std::optional<tweaks::Catalog> catalog_;
+    std::wstring catalog_error_;
+    std::shared_ptr<const TweakStates> tweak_states_;   // copy of the runner's, per frame
+    std::map<std::wstring, bool> tweak_choice_;          // catalog items whose switch differs from their state
+    std::map<std::wstring, bool> startup_choice_;        // programs at startup: id -> wanted on
+    std::vector<tweaks::SetupAction> setup_actions_;
+    int64_t setup_actions_taken_at_ = 0;                 // snapshot they come from
+    std::set<std::wstring> setup_chosen_;
+    std::set<std::wstring> setup_known_;                 // seen: their checkbox is the user's choice
+    bool tweak_read_pending_ = false;
+    unsigned tweak_runs_seen_ = 0;
+    TweakConfirm tweak_confirm_ = TweakConfirm::None;
+    std::optional<TweakRequest> tweak_request_;
+    std::vector<std::vector<std::wstring>> tweak_preview_now_;  // value now of each step of the request
+    bool tweak_advanced_ack_ = false;
+    bool show_tweak_result_ = false;
+    int sleep_choice_ = -1, display_choice_ = -1;
 };
 
 } // namespace md::ui

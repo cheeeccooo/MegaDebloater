@@ -1,5 +1,7 @@
 #include "platform/system.h"
 
+#include "core/settings_link.h"
+
 #include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -122,6 +124,21 @@ bool process_elevated()
 }
 
 } // namespace
+
+bool open_windows_setting(const std::wstring& link)
+{
+    if (!valid_settings_link(link))
+        return false;
+    if (const SettingsCommand* cmd = settings_command(link)) {
+        const auto result = reinterpret_cast<INT_PTR>(
+            ShellExecuteW(nullptr, L"open", cmd->exe, cmd->args[0] ? cmd->args : nullptr, nullptr, SW_SHOWNORMAL));
+        return result > 32;
+    }
+    if (process_elevated() && shell_execute_unelevated(link))
+        return true;
+    const auto result = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", link.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    return result > 32;
+}
 
 bool open_https_url(const std::wstring& url)
 {

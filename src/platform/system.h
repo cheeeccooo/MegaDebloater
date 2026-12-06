@@ -27,4 +27,9 @@ bool open_folder(const std::filesystem::path& folder);
 // Any other scheme is refused. Needs COM on the calling thread.
 bool open_https_url(const std::wstring& url);
 
+// Opens the place in Windows behind a link of core/settings_link.h: a page of Settings or Windows
+// Security (with the user's normal rights, like the browser), or one of the known classic dialogs.
+// Anything else is refused. Needs COM on the calling thread.
+bool open_windows_setting(const std::wstring& link);
+
 } // namespace md

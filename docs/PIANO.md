@@ -13,12 +13,12 @@ Francesco vuole costruirsi, con Claude, un programma Windows semplice per **tene
 Principi guida, in ordine di importanza:
 
 1. **Niente cambia senza conferma.** Ogni azione mostra un'anteprima di cosa cambia.
-2. **Tutto si può annullare.** Per ogni impostazione modificata l'app registra il valore precedente e offre "Annulla le modifiche".
+2. **Tutto si può annullare.** Le impostazioni del catalogo hanno un interruttore: spento = come Windows. Prima di ogni modifica l'app salva i valori di prima in un **file di ripristino** `.reg` (doppio clic per rimetterli, anche senza l'app).
 3. **Linguaggio semplice, dettaglio tecnico a portata di mano.** Ogni voce spiega in italiano cosa significa e cosa fare. Espandendola si vede sempre il dettaglio tecnico: chiave di registro, comando, servizio, valore letto.
 4. **Non deve diventare bloat a sua volta.** Nessuna telemetria, nessun servizio o processo in background, nessuna attività pianificata, nessuna notifica, nessun avvio automatico, nessun aggiornamento automatico. Si apre, si usa, si chiude.
 5. **Semplice, leggera e portabile.** Un solo `.exe` di pochi MB, senza installazione né runtime. I dati stanno accanto all'eseguibile.
 6. **Funziona su qualsiasi PC Windows, per utenti esperti.** Non verrà pubblicata: la usano Francesco e al massimo qualche amico esperto come lui, sul proprio PC e con il proprio account amministratore. Chi la usa va considerato un **utente esperto come Francesco**: niente funzioni nascoste "per sicurezza", niente semplificazioni pensate per principianti. Nessun valore scritto nel codice per un solo PC: l'app legge a fondo il sistema in uso (sezioni 2.2 e 5.6).
-7. **Visione d'insieme completa.** Le liste di modifiche e app da togliere mostrano **tutte** le voci del catalogo, anche quelle già applicate (ad esempio da Rufus): compaiono già spuntate, con pallino verde "già a posto".
+7. **Visione d'insieme completa.** Le liste di modifiche e app da togliere mostrano **tutte** le voci del catalogo, anche quelle già applicate (ad esempio da Rufus): compaiono con l'interruttore già acceso e lo stato "attiva".
 8. **Meno Microsoft possibile, se lo si sceglie.** Il catalogo permette di togliere quasi tutte le app Microsoft, Store e Xbox compresi (sezione 5.7). Le voci consigliate a tutti restano preselezionate; il resto lo sceglie l'utente.
 
 ---
@@ -71,7 +71,7 @@ L'app deve funzionare bene anche su PC che Francesco non conosce, usati da perso
 
 L'app del video ("Pulizia PC") sembra scritta in C#/WPF. **Non** se ne replica l'architettura: si riprendono funzioni, flussi e stile.
 
-L'app di riferimento ha una "versione semplice" (finestra stretta con un riassunto) e una "versione completa". **MegaDebloater ha solo la versione completa**: finestra con barra laterale, voci Panoramica, Pulizia, Spazio, Programmi, Salute, Posta, Primo avvio; in basso Cronologia e Impostazioni. Niente puntine.
+L'app di riferimento ha una "versione semplice" (finestra stretta con un riassunto) e una "versione completa". **MegaDebloater ha solo la versione completa**: finestra con barra laterale, voci Panoramica, Pulizia, Spazio, Programmi, Salute, Posta, Sistema, Debloat; in basso Impostazioni. Niente puntine. La pagina «Primo avvio» del riferimento è divisa in due (decisione di dicembre 2026): **Sistema** (controllo del PC e correzioni, senza schede) e **Debloat** (catalogo e programmi all'avvio, a schede per argomento). Niente pagina Cronologia (decisione di dicembre 2026): gli esiti si vedono sul momento e restano nel log.
 
 ### Pagine viste
 
@@ -84,10 +84,10 @@ L'app di riferimento ha una "versione semplice" (finestra stretta con un riassun
     - libero = tratteggiato;
   - etichette dentro i segmenti grandi e una riga di dettaglio (file personali, Windows e programmi, dati dei programmi, riservato a Windows, altre cartelle, "148 GB si possono togliere: Cestino e altre 12 voci");
   - sezione **Sezioni**: una riga per pagina con riassunto e numero a destra;
-  - piè di pagina "Ultima pulizia: oggi alle 17:39, liberati 6,13 GB" e "Niente viene cancellato senza la tua conferma".
+  - piè di pagina "Niente viene cancellato senza la tua conferma".
 - **Primo avvio**:
   - "4 voci da sistemare · 11 già a posto su 22", pulsanti **Rileggi** e **Applica le 4 voci scelte**;
-  - schede **Controllo del PC** e **App preinstallate e programmi**;
+  - schede **Controllo del PC** e **App preinstallate e impostazioni**;
   - gruppi Energia, Memoria e BIOS, Schermo, Aggiornamenti e driver;
   - ogni riga ha:
     - casella (solo per voci applicabili);
@@ -96,9 +96,9 @@ L'app di riferimento ha una "versione semplice" (finestra stretta con un riassun
     - valore attuale → valore proposto;
     - freccia per espandere.
 - **Dialogo di conferma** "Applicare questa impostazione?":
-  - "3 valori di Windows cambiano. Di ognuno l'app si segna com'era.";
+  - "3 valori di Windows possono cambiare.";
   - elenco prima → dopo;
-  - nota "Tutto si rimette com'era con «Annulla le modifiche»";
+  - nota sul file di ripristino: doppio clic per rimettere tutto com'era; per le voci del catalogo basta anche spegnere l'interruttore;
   - pulsanti Annulla / Applica.
 - **Dialogo** "Togliere e installare?":
   - "Power Automate — Viene tolta per il tuo utente";
@@ -204,7 +204,7 @@ Note per l'agente:
   - operazioni;
   - verifica dello stato;
   - valore predefinito di Windows.
-- Prima di applicare, l'app **salva i valori attuali** (snapshot) e può ripristinarli.
+- Prima di applicare, l'app **salva i valori attuali** (snapshot) nel file di ripristino (5.9). Ogni voce del catalogo ha un interruttore: acceso = la modifica, spento = il valore predefinito di Windows.
 - Fonti di riferimento per chiavi e app:
   - **Win11Debloat** (Raphire, GitHub): verificare la licenza prima di riusare qualcosa e citarlo nei crediti;
   - per privacy e telemetria, le voci "consigliate" di **O&O ShutUp10++**.
@@ -226,11 +226,10 @@ MegaDebloater/
 │   │   ├── system_info       (CPU, GPU, RAM, BIOS, OS, dischi, monitor, batteria)
 │   │   ├── cleanup           (categorie di pulizia, calcolo dimensioni, esecuzione)
 │   │   ├── space             (scansione cartelle)
-│   │   ├── programs          (installati, aggiornamenti winget, avvio)
+│   │   ├── programs          (installati, aggiornamenti winget)
 │   │   ├── health            (registro eventi → gruppi per causa, dischi, sicurezza)
-│   │   ├── setup             (Primo avvio: controlli e azioni)
-│   │   ├── tweaks            (catalogo + motore di applicazione e annullamento)
-│   │   ├── history           (cronologia + snapshot)
+│   │   ├── setup             (Sistema: controlli e azioni)
+│   │   ├── tweaks            (catalogo, programmi all'avvio, motore di applicazione, file di ripristino .reg)
 │   │   ├── report            (rapporto per Claude Code, sezione 6)
 │   │   └── mail              (Gmail via IMAP multi-casella, analisi intestazioni, disiscrizione)
 │   └── platform/             (wrapper: registro, WMI, eventi, processi, HTTP, DPAPI)
@@ -246,7 +245,7 @@ MegaDebloater/
   - All'avvio senza argomenti l'exe controlla se è elevato; se non lo è, si rilancia con `ShellExecuteEx` + `runas` ed esce.
   - Così la modalità rapporto (`--report`, sezione 6) gira senza elevazione e Claude Code la può lanciare senza finestre UAC.
 - **Portabilità**:
-  - i dati stanno **solo** in `MegaDebloater_data\` accanto all'exe: `history.json`, `settings.json`, `reference.json`, `logs\`, `mail\` con le password per le app cifrate DPAPI, `claude\`;
+  - i dati stanno **solo** in `MegaDebloater_data\` accanto all'exe: `ripristino\` con i file di ripristino, `settings.json`, `reference.json`, `logs\`, `mail\` con le password per le app cifrate DPAPI, `claude\`;
   - se la cartella non è scrivibile, l'app lo dice all'avvio e chiede di spostare l'exe: nessuna cartella di riserva;
   - nessuna scrittura nel registro per le impostazioni dell'app.
 - **Rete**: nessuna connessione automatica. Solo winget, Gmail e link aperti nel browser, sempre su azione dell'utente.
@@ -260,9 +259,10 @@ Tutte le azioni che modificano qualcosa passano per il flusso standard:
 
 1. anteprima;
 2. conferma;
-3. punto di ripristino, se previsto;
-4. esecuzione;
-5. registrazione in Cronologia con snapshot.
+3. file di ripristino con i valori di prima (impostazioni di Windows);
+4. punto di ripristino, se previsto;
+5. esecuzione;
+6. esito sul momento e nel log.
 
 ### 5.1 Panoramica
 
@@ -318,9 +318,7 @@ Regole:
 - **Aggiornamenti**:
   - `winget upgrade` (API COM di WinGet se pratica, altrimenti analisi dell'output);
   - aggiornamento singolo o di tutti, con avanzamento.
-- **Avvio**:
-  - fonti: chiavi `Run`/`RunOnce`, cartelle Esecuzione automatica, `StartupTask` AppX;
-  - attiva/disattiva tramite `Explorer\StartupApproved` (reversibile, come Gestione attività).
+- I programmi all'avvio sono nella sezione **Debloat**, scheda **Avvio** (5.7).
 - Avviso "N app arrivate con Windows si possono togliere" collegato al catalogo (5.7).
 
 ### 5.5 Salute
@@ -365,7 +363,9 @@ Ogni gruppo ha:
   - apertura di Impostazioni → Attivazione;
 - Windows Update: ultimo aggiornamento installato, riavvio in sospeso.
 
-### 5.6 Primo avvio: controllo capillare del PC
+### 5.6 Sistema: controllo capillare del PC
+
+Pagina **Sistema** nella barra laterale, senza schede: il controllo del PC, le correzioni applicabili e il riferimento.
 
 Il controllo legge **a fondo il sistema in uso**. Ogni valore viene confrontato con ciò che quell'hardware specifico può fare: la velocità nominale di **quei** moduli RAM, la frequenza massima di **quel** monitor, il collegamento PCIe massimo di **quella** scheda video. Non si confronta con valori generici o scritti nel codice.
 
@@ -406,11 +406,40 @@ Ogni voce mostra:
 - Serve soprattutto **dopo un aggiornamento del BIOS** (che riporta tutto ai valori di fabbrica), dopo un aggiornamento grande di Windows o dei driver.
 - Il riferimento appartiene a quel PC: se l'exe gira su un altro PC (modello diverso), l'app lo dice e propone di crearne uno nuovo.
 
-Scheda **App preinstallate e programmi**: lista del catalogo (5.7).
+Il catalogo non è qui ma nella sezione Debloat (5.7). Le voci del controllo che si sistemano da qui (piano energetico, boost, frequenza del monitor, TRIM, modalità gioco, Protezione sistema, sospensione e schermo) hanno la casella e passano dallo stesso motore, con il file di ripristino.
 
-### 5.7 Catalogo debloat e QoL
+### 5.7 Debloat: catalogo e QoL
 
-Formato di ogni voce (`data/catalog.json`, incorporato nell'exe):
+Sezione **Debloat** nella barra laterale, con una scheda per argomento:
+
+| Scheda | Contenuto |
+|---|---|
+| **Avvio** | Programmi che partono all'accensione |
+| **Start e barra** | Start, barra delle applicazioni, schermata di blocco |
+| **Esplora file** | Estensioni, cartella iniziale, menu contestuale |
+| **Privacy e telemetria** | Pubblicità, suggerimenti, telemetria |
+| **IA** | Recall, Click to Do |
+| **Gaming e input** | Registrazione dei giochi, mouse, tasti |
+| **Sistema e aggiornamenti** | Ibernazione, spazio riservato, Windows Update |
+
+- In alto, una scheda riassuntiva per tutta la sezione: "N consigliate da attivare · M attive su T · K programmi all'avvio", il pulsante che applica le scelte di tutte le schede, **Scegli le consigliate**, **Rileggi**, **File di ripristino** (apre la cartella `ripristino`).
+- Ogni voce del catalogo ha **tre pallini d'impatto** (campo `impact`, da 0 a 3): quanto si nota l'effetto. Tre pieni = si nota molto, nessuno = superfluo. Il tooltip lo dice a parole.
+- In fondo a ogni scheda, la **Zona pericolosa** (scheda rossa): le voci del livello Avanzato di quell'argomento.
+- **Sincronizzate con Impostazioni.** Quando Windows ha un interruttore in Impostazioni per la stessa cosa, la voce scrive sia la chiave di quell'interruttore sia il criterio (es. telemetria: «Invia dati di diagnostica facoltativi» + `AllowTelemetry` nei criteri; feedback: «Frequenza del feedback: Mai» + criterio; widget della schermata di blocco). Se solo una parte dei valori è a posto (es. spento da Impostazioni ma senza criterio), la voce è **«in parte»**: interruttore spento, accendendolo si completano solo i valori mancanti. Eccezione: `TaskbarDa` (Widget sulla barra) è protetto da Windows (driver UCPD) e nessun programma può scriverlo; il criterio lo sostituisce e in Impostazioni l'interruttore sparisce.
+- **Archivio della privacy di Impostazioni.** Alcuni interruttori della privacy (ID pubblicità, offerte personalizzate, input penna e digitazione, dati di diagnostica) Impostazioni li legge dal proprio archivio (`CPSS\Store\<nome>\Value`, in HKCU o HKLM) e ne copia il valore nella vecchia chiave. La voce scrive entrambi: scrivendo solo la vecchia chiave Impostazioni continuerebbe a mostrare lo stato precedente.
+- **Stati equivalenti.** Quando Windows mostra spento anche un valore assente o un altro numero (es. offerte personalizzate: 0, 2 = scelto all'installazione, o assente), la voce li conta come applicati (`alsoMatches` nel catalogo) e risulta attiva come in Impostazioni; applicandola si scrive comunque il valore esplicito, salvato prima nel file di ripristino.
+- **Rimando a Windows.** Ogni voce che ha lo stesso interruttore in Windows ha un'icona nella riga e, espandendola, il percorso («Impostazioni › Personalizzazione › Start › …») con il pulsante **Apri**. I collegamenti sono pagine di Impostazioni (`ms-settings:`), di Sicurezza di Windows (`windowsdefender://`) o un elenco chiuso di finestre classiche scritto nel codice (Opzioni cartella, Opzioni risparmio energia, Mouse, Protezione sistema, Gestione dispositivi, Servizi): il catalogo le nomina e non può far eseguire altro. Le voci senza interruttore in Windows (criteri, menu classico) lo dicono. Anche i controlli di Sistema e Salute hanno «Apri in Windows» dove esiste una pagina.
+- **Cambiamenti fuori dall'app.** Mentre l'app è aperta, le chiavi di registro e le cartelle dietro ogni interruttore (Debloat, Avvio, correzioni di Sistema) sono sorvegliate con le notifiche di Windows (nessun controllo a intervalli, zero CPU a riposo), più un controllo quando si torna sull'app. A ogni notifica l'app rilegge i valori e li confronta con l'ultima lettura: se qualcosa è cambiato davvero (da Impostazioni, Gestione attività, regedit…) compare l'avviso «Qualcosa è cambiato fuori dall'app» con l'elenco, e **interruttori, «Applica» e correzioni restano bloccati finché non si preme «Ricarica»**. Subito prima di applicare l'app confronta un'ultima volta: se i valori non sono più quelli dell'anteprima, non applica niente.
+
+**Scheda Avvio.**
+
+- Fonti: `Run` dell'utente e della macchina (64 e 32 bit), cartelle Esecuzione automatica dell'utente e di tutti gli utenti, attività di avvio delle app dello Store.
+- Interruttore acceso = parte all'accensione. Si cambia come Gestione attività: `Explorer\StartupApproved` (primo byte pari = acceso, dispari = spento) per `Run` e cartelle; `State` dell'attività per le app dello Store. Niente si cancella o si disinstalla; vale dal prossimo avvio.
+- Nome, descrizione ed editore dalle informazioni di versione del programma (o dal pacchetto, per le app dello Store).
+- I programmi sotto la cartella di Windows (es. l'icona di Sicurezza di Windows) e i driver di sistema vanno nella Zona pericolosa: spegnerli è una voce Avanzata.
+- Le voci decise dai criteri di gruppo si mostrano ma non si cambiano.
+
+Formato di ogni voce (`data/catalog.json`, incorporato nell'exe; ogni gruppo indica la sua scheda con `tab`):
 
 ```json
 {
@@ -418,6 +447,7 @@ Formato di ogni voce (`data/catalog.json`, incorporato nell'exe):
   "title": "Start senza consigli",
   "explanation": "Toglie dalla parte bassa di Start i file e le app consigliati.",
   "group": "start",
+  "impact": 2,
   "risk": "low",
   "suggested": true,
   "advanced": false,
@@ -433,18 +463,18 @@ Formato di ogni voce (`data/catalog.json`, incorporato nell'exe):
 }
 ```
 
-- `suggested`: preselezionata come "da sistemare" per chiunque (pallino arancio se non applicata).
-- Le voci con `suggested: false` compaiono comunque, non spuntate e con pallino grigio: le sceglie l'utente.
+- `suggested`: consigliata a chiunque (stato "consigliata" se non applicata; la sceglie **Scegli le consigliate**).
+- Le voci con `suggested: false` compaiono comunque, con l'interruttore spento e lo stato "come Windows": le sceglie l'utente.
 - Pulsante **"Seleziona tutto"** per gruppo, per chi vuole il massimo.
 
 **Comportamento della lista: visione d'insieme completa.**
 
 - Si mostrano **sempre tutte** le voci, livello Avanzato compreso (tranne quelle non valide per la build in uso).
-- **Spuntata = modifica attiva / app tolta.**
+- **Interruttore acceso = modifica attiva / app tolta.**
 - Stati delle voci:
-  - già nello stato desiderato: già spuntate, pallino verde "già a posto";
-  - da applicare: non spuntate.
-- Togliendo la spunta a una voce attiva si propone il **ripristino del valore originale di Windows**. Per le app tolte, la reinstallazione avviene tramite winget (sorgente `msstore`) o lo Store; se lo Store è stato tolto, prima lo si reinstalla con `wsreset -i`.
+  - già nello stato desiderato: interruttore acceso, "attiva";
+  - da applicare: interruttore spento, "consigliata" se `suggested`, altrimenti "come Windows".
+- Spegnendo l'interruttore di una voce attiva si propone il **ripristino del valore originale di Windows**. Per le app tolte, la reinstallazione avviene tramite winget (sorgente `msstore`) o lo Store; se lo Store è stato tolto, prima lo si reinstalla con `wsreset -i`.
 - Contatore in alto ("4 voci da sistemare · 11 già a posto su 22").
 
 **Contenuto** (verificare ogni chiave e ogni nome di pacchetto su Windows 11 attuale, indicando sempre il valore predefinito di Windows):
@@ -466,14 +496,14 @@ Formato di ogni voce (`data/catalog.json`, incorporato nell'exe):
   - framework (VCLibs, UI.Xaml, .NET Native);
   - componenti di Start e della shell.
 - **Start e barra**: consigli in Start, app consigliate, Bing/ricerca web in Start, Widget, pulsante Copilot, notizie nella schermata di blocco, suggerimenti e "fun facts".
-- **Privacy e pubblicità**: ID pubblicità, contenuti suggeriti (`ContentDeliveryManager`), esperienze personalizzate, suggerimenti dopo gli aggiornamenti.
-- **Telemetria**: livello minimo consentito (`AllowTelemetry = 1` su Pro; su Home il criterio è limitato), feedback richiesti mai.
+- **Privacy e pubblicità**: tutti gli interruttori di Impostazioni › Privacy e sicurezza › Consigli e offerte (ex «Generale»), nello stesso ordine: ID pubblicità, elenco delle lingue, registro delle app avviate (`Start_TrackProgs`), contenuti suggeriti in Impostazioni, notifiche dell'account in Impostazioni (`SystemSettings\AccountNotifications`); poi offerte personalizzate (da 25H2; fino a 24H2 «Esperienze personalizzate», voce separata limitata per versione), consigli mentre usi Windows, proposte dopo gli aggiornamenti, app installate da sole, cronologia attività.
+- **Telemetria**: livello minimo consentito (`AllowTelemetry = 1` su Pro; su Home il criterio è limitato), niente dati su penna e digitazione (Diagnostica e feedback › «Migliora l'input penna e la digitazione»), feedback richiesti mai.
 - **Esplora file**: mostra estensioni, apri su "Questo PC", niente contenuti suggeriti.
 - **Recall/AI**, se presenti nella build: disattivati.
 
 #### Livello Avanzato
 
-Sempre visibile, in un gruppo separato con badge rosso "Avanzato". Le voci non sono mai preselezionate; compaiono spuntate solo se già attive. Prima di applicarle servono:
+Sempre visibile, nella **Zona pericolosa** in fondo alla scheda del suo argomento. Le voci non sono mai preselezionate; compaiono accese solo se già attive. Prima di applicarle servono:
 
 - un punto di ripristino **riuscito** (sezione 5.9);
 - una seconda conferma con effetto, rischio e modo di tornare indietro per ogni voce.
@@ -488,7 +518,7 @@ Sempre visibile, in un gruppo separato con badge rosso "Avanzato". Le voci non s
 | Disattiva **Integrità della memoria** (HVCI) | Qualche percento di FPS in alcuni giochi | Meno protezione contro driver malevoli; alcuni anti-cheat la richiedono | `HypervisorEnforcedCodeIntegrity\Enabled = 0` + riavvio; stato reale da `Win32_DeviceGuard` | `Enabled = 1` + riavvio |
 | **Escludi i driver da Windows Update** | Windows Update non sostituisce più i driver installati a mano | Driver da aggiornare a mano | `ExcludeWUDriversInQualityUpdate = 1` (Pro) | Valore eliminato |
 | **Blocca la versione di Windows** | Niente aggiornamenti di funzionalità a sorpresa; la sicurezza continua | Nuove funzioni solo sbloccando | `TargetReleaseVersion`, `ProductVersion`, `TargetReleaseVersionInfo` (Pro) | Eliminare i tre valori |
-| Disattiva il servizio **DiagTrack** | Telemetria minima anche lato servizio | Hub di Feedback e alcune diagnostiche non funzionano | Servizio su Disabilitato e fermato | Tipo di avvio originale dallo snapshot |
+| Disattiva il servizio **DiagTrack** | Telemetria minima anche lato servizio | Hub di Feedback e alcune diagnostiche non funzionano | Servizio su Disabilitato e fermato | Interruttore spento, o il file di ripristino (tipo di avvio di prima, vale dal riavvio) |
 
 #### Esclusi: rischiosi con effetto trascurabile
 
@@ -552,13 +582,21 @@ Per aggiungere una casella l'app mostra tre passi brevi, con i testi nel catalog
 - **Blocca**: con IMAP non si creano filtri Gmail. L'app ricorda i mittenti bloccati; dopo ogni analisi, se ci sono loro mail nuove, propone di spostarle nel cestino (sempre con conferma). Per un blocco anche ad app chiusa, un pulsante apre in Gmail la ricerca del mittente, da cui si crea il filtro.
 - **Scollega la casella**.
 
-### 5.9 Cronologia, annullamento e punti di ripristino
+### 5.9 Annullamento: interruttori, file di ripristino e punti di ripristino
 
-- Ogni azione viene registrata con data, sezione, descrizione, elementi toccati, spazio liberato e snapshot dei valori precedenti.
-- "Annulla le modifiche" vale per tweak, energia, schermo e voci di avvio. Le app tolte si reinstallano (5.7). I file cancellati non si recuperano: dirlo nella conferma.
+Decisione di dicembre 2026: niente Cronologia con «Annulla le modifiche». Un sistema più semplice, come Win11Debloat:
+
+- **Interruttori**: ogni voce del catalogo ha un interruttore. Acceso = la modifica; spento = rimette il valore predefinito di Windows (`windowsDefault` del catalogo), con la stessa anteprima e conferma.
+- **File di ripristino**: prima di cambiare qualsiasi cosa, l'app legge i valori che stanno per cambiare e li scrive in `MegaDebloater_data\ripristino\<data ora> <titolo>.reg` (UTF-16 con BOM, come regedit). Se il file non si scrive, non cambia niente.
+  - Doppio clic sul file → regedit rimette i valori di prima (conferma da amministratore per HKLM), anche senza l'app.
+  - Un valore che prima non c'era viene cancellato; se l'app ha creato la sua chiave, il file cancella anche quella (una chiave vuota può contare: menu contestuale classico).
+  - I servizi diventano il loro tipo di avvio nel registro (`Start`, `DelayedAutostart`): valgono dal riavvio.
+  - Quello che un `.reg` non sa fare (ibernazione, spazio riservato, TRIM, piano e impostazioni di risparmio energia, Protezione sistema, frequenza del monitor) è scritto nel file come commento, con il comando da lanciare o dove cliccare.
+  - L'esito di ogni applicazione mostra il nome del file e un pulsante per aprire la cartella; la scheda del catalogo ha il pulsante «File di ripristino».
+- Le app tolte si reinstallano (5.7). I file cancellati non si recuperano: dirlo nella conferma. Le pulizie e le azioni della Posta finiscono nel log.
 - **Punto di ripristino** prima di ogni gruppo di tweak o rimozione di app. Da gestire con attenzione:
   - su un'installazione pulita la **Protezione sistema è spesso spenta**: l'app lo rileva e propone di attivarla su C: (con conferma, 5–10% del disco);
-  - Windows crea al massimo **un punto ogni 24 ore** (`SystemRestorePointCreationFrequency`, default 1440 minuti): l'app imposta il valore a 0 (DWORD in `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`) prima di crearlo e registra la modifica in Cronologia;
+  - Windows crea al massimo **un punto ogni 24 ore** (`SystemRestorePointCreationFrequency`, default 1440 minuti): l'app imposta il valore a 0 (DWORD in `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`) prima di crearlo; il valore di prima finisce nel file di ripristino;
   - dopo la creazione, l'app **verifica** che il punto esista davvero. Se manca, lo dice chiaramente e chiede se procedere senza; per il livello Avanzato non si procede.
 
 ### 5.10 Impostazioni
@@ -584,13 +622,13 @@ Per aggiungere una casella l'app mostra tre passi brevi, con i testi nel catalog
        - hardware, Windows, driver;
        - salute: gruppi di errori con eventi grezzi recenti, dischi, sicurezza, attivazione;
        - stato del catalogo;
-       - Primo avvio;
-       - spazio pulibile;
-       - cronologia delle modifiche.
+       - Sistema (controllo del PC);
+       - programmi all'avvio;
+       - spazio pulibile.
      - I dati che richiedono l'amministratore sono marcati "non letto: serve amministratore".
      - Il sottosistema resta Windows: usare `AttachConsole(ATTACH_PARENT_PROCESS)` o gli handle ereditati.
      - Così Claude Code può interrogare lo stato del PC in qualsiasi momento, anche durante lo sviluppo per verificare i dati letti.
-   - **Pulsante "Chiedi a Claude"**: in Salute (per ogni gruppo di errori e in generale), in Primo avvio e in Panoramica.
+   - **Pulsante "Chiedi a Claude"**: in Salute (per ogni gruppo di errori e in generale), in Sistema e in Panoramica.
      - Scrive il rapporto in `MegaDebloater_data\claude\report.md`, insieme a un `CLAUDE.md` che spiega cos'è il rapporto, come rigenerarlo con `--report` e la regola "non applicare modifiche al sistema senza chiedere".
      - Se trova Claude Code (`claude` nel PATH o in `%USERPROFILE%\.local\bin\claude.exe`), apre Windows Terminal in quella cartella con `claude "<domanda precompilata>"`, ad esempio "Leggi report.md e spiegami il gruppo «Blocchi del driver video»: cosa significa e cosa devo fare?".
      - Se Claude Code non è installato, il pulsante resta visibile ma spiega che Claude Code non è stato trovato e apre la pagina ufficiale di installazione. Nessun rapporto da mandare ad altri.
@@ -628,7 +666,7 @@ Per aggiungere una casella l'app mostra tre passi brevi, con i testi nel catalog
      - le modifica solo se il formato è chiaro e con la NVIDIA App chiusa;
      - altrimenti dice all'utente esattamente dove cliccare.
    - **Mai toccati**: il driver, il Pannello di controllo NVIDIA, il servizio `NVIDIA Display Container LS`, PhysX, l'audio HDMI/DP.
-   - **Registro delle modifiche**: scrivere ogni modifica, con valore prima → dopo, in `changes.json` nella cartella di lavoro. MegaDebloater lo importa in Cronologia come "Modifiche fatte da Claude Code" (sola visualizzazione; per annullarle si richiama Claude con lo stesso file).
+   - **Registro delle modifiche**: scrivere ogni modifica, con valore prima → dopo, in `changes.json` nella cartella di lavoro (per annullarle si richiama Claude con lo stesso file).
    - **Alla fine**: chiedere all'utente se spegnere di nuovo il server per agenti. Finché è acceso, qualsiasi programma in esecuzione sul PC può collegarsi; l'interruttore si spegne solo dall'interfaccia della NVIDIA App.
 
    **Dopo gli aggiornamenti.** Gli aggiornamenti dei driver e della NVIDIA App possono riattivare queste funzioni. "Confronta col riferimento" (5.6) segnala le differenze che riesce a leggere; poi basta rilanciare il flusso.
@@ -653,14 +691,14 @@ Escluse su richiesta di Francesco:
 
 1. **Mai** cancellare, disinstallare o modificare senza anteprima e conferma esplicita.
 2. **Mai** disattivare Windows Update, Defender o il firewall, rimuovere servizi di sistema o modificare file in `C:\Windows\System32`. Uniche eccezioni: le voci del livello Avanzato (5.7), con conferma doppia, punto di ripristino verificato e annullamento.
-3. Ogni tweak ha uno **snapshot** e un **annullamento** testato.
+3. Ogni tweak ha uno **snapshot** (il file di ripristino, scritto prima di cambiare) e un **annullamento** testato.
 4. **Punto di ripristino verificato** prima dei gruppi di modifiche al sistema (5.9).
 5. Le cancellazioni saltano i file in uso e non seguono junction e collegamenti simbolici.
 6. Nessuna rete in background, nessuna telemetria, nessun download ed esecuzione di script remoti.
 7. **Niente Windows Sandbox** (scelta di Francesco). Le funzioni che modificano il sistema si provano sul PC reale, così:
    - prima con i test automatici sul registro finto;
    - poi una voce alla volta, con punto di ripristino verificato;
-   - per ogni voce, verificare che l'annullamento riporti lo stato esatto di prima (confronto dello snapshot);
+   - per ogni voce, verificare che l'interruttore spento e il file di ripristino riportino lo stato di prima;
    - le voci Avanzate per ultime.
 8. La modalità `--report` è **solo lettura**: non deve mai modificare nulla.
 9. Log leggibile di ogni operazione in `MegaDebloater_data\logs`.
@@ -697,11 +735,11 @@ Escluse su richiesta di Francesco:
 | Tappa | Contenuto | Fatto quando |
 |---|---|---|
 | **M0 Base** | Progetto CMake + Ninja con MSVC, finestra Win32 + DX11 + ImGui, font con riserva, tema scuro, DPI, barra laterale con le sezioni vuote, rilancio elevato all'avvio, cartella dati accanto all'exe (errore chiaro se non scrivibile), log, versione | Un solo exe che si avvia all'istante con un solo UAC, è nitido su ogni DPI e a riposo non usa CPU |
-| **M1 Lettura + rapporto** | Panoramica con dischi, Salute (errori raggruppati, dischi, sicurezza, attivazione, BitLocker), controllo capillare di Primo avvio in sola lettura, riferimento (salva e confronta), `--report` in md e json | Sul PC di Francesco i dati sono corretti (7800X3D, RTX 5060 Ti PCIe 5.0 x8, 32 GB a 6400 in dual channel, Netac NVMe PCIe 4.0 x4, LAN 2.5 Gbps, 160 Hz in DisplayPort, Kernel-Power 41 e disk 51 USB innocui). Salvato il riferimento, il confronto dice "Tutto come previsto". Claude Code lancia `--report` e legge il risultato senza UAC. |
-| **M2 Pulizia** | Categorie della 5.2 compresi browser rilevati e cache conda/pip/npm, calcolo dimensioni, anteprima, esecuzione, riepilogo, Cestino a parte, cronologia | Libera spazio senza errori, salta i file in uso, i numeri prima e dopo tornano |
+| **M1 Lettura + rapporto** | Panoramica con dischi, Salute (errori raggruppati, dischi, sicurezza, attivazione, BitLocker), controllo capillare di Sistema in sola lettura, riferimento (salva e confronta), `--report` in md e json | Sul PC di Francesco i dati sono corretti (7800X3D, RTX 5060 Ti PCIe 5.0 x8, 32 GB a 6400 in dual channel, Netac NVMe PCIe 4.0 x4, LAN 2.5 Gbps, 160 Hz in DisplayPort, Kernel-Power 41 e disk 51 USB innocui). Salvato il riferimento, il confronto dice "Tutto come previsto". Claude Code lancia `--report` e legge il risultato senza UAC. |
+| **M2 Pulizia** | Categorie della 5.2 compresi browser rilevati e cache conda/pip/npm, calcolo dimensioni, anteprima, esecuzione, riepilogo, Cestino a parte | Libera spazio senza errori, salta i file in uso, i numeri prima e dopo tornano |
 | **M3 Posta** | Collegamento IMAP con password per le app, modulo Gmail multi-casella della 5.8 | Seguendo solo i passi dell'app si collega una casella in pochi minuti. Due caselle collegate; analisi di 1 anno, one-click, Cestino e Blocca funzionano; un codice revocato viene segnalato e si sostituisce dalla pagina |
-| **M4 Configura** | Motore tweak con snapshot e annullamento, punto di ripristino verificato (5.9), voci applicabili di Primo avvio, catalogo completo con livello Avanzato | Ogni voce si applica e si annulla tornando esattamente allo stato precedente (test con registro finto + prova sul PC reale, una voce alla volta, con punto di ripristino verificato) |
-| **M5 Programmi** | Installati con disinstallazione, Avvio reversibile, Aggiornamenti via winget, rimozione app del catalogo e reinstallazione | Disinstalla, aggiorna, riattiva le voci di avvio; un'app tolta si reinstalla |
+| **M4 Configura** | Motore tweak con interruttori e file di ripristino, punto di ripristino verificato (5.9), voci applicabili di Sistema, sezione Debloat a schede (programmi all'avvio, catalogo con pallini d'impatto, Zona pericolosa con il livello Avanzato) | Ogni voce e ogni programma all'avvio si accende e si spegne; il file di ripristino riporta esattamente lo stato precedente (test con registro finto + prova sul PC reale, una voce alla volta, con punto di ripristino verificato) |
+| **M5 Programmi** | Installati con disinstallazione, Aggiornamenti via winget, rimozione app del catalogo e reinstallazione | Disinstalla, aggiorna; un'app tolta si reinstalla |
 | **M6 Rifinitura** | Spazio, Impostazioni, pulsante "Chiedi a Claude", flusso "Ripulisci la NVIDIA App con Claude" (6.3), README d'uso | "Chiedi a Claude" apre Claude Code con la domanda giusta; senza Claude Code rimanda alla pagina di installazione |
 | **M7 Chiusura** | Rifinitura grafica fedele agli screenshot, prova completa su almeno un altro PC (meglio un portatile) | L'app copre tutto il piano e funziona su un PC diverso da quello di Francesco |
 

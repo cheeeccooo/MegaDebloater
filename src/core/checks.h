@@ -1,6 +1,6 @@
 #pragma once
 
-// Primo avvio (plan, 5.6) and the Dischi / Sicurezza tabs of Salute (5.5): every value read
+// Sistema (plan, 5.6) and the Dischi / Sicurezza tabs of Salute (5.5): every value read
 // is compared with what this hardware can do. Pure functions of a SystemSnapshot, for tests.
 
 #include "core/snapshot.h"
@@ -34,7 +34,7 @@ struct CheckCounts {
     int total() const { return attention + warning + ok + info + unknown; }
 };
 
-// Primo avvio → Controllo del PC: RAM, CPU, Scheda video, Dischi, Monitor, Rete, Firmware e sicurezza,
+// Sistema (controllo del PC): RAM, CPU, Scheda video, Dischi, Monitor, Rete, Firmware e sicurezza,
 // Dispositivi, Driver, Energia, Windows, Gioco.
 std::vector<CheckGroup> setup_checks(const SystemSnapshot& s);
 

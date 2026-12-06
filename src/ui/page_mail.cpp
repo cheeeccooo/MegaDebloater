@@ -177,10 +177,6 @@ void step_marker(int number)
 
 void AppShell::poll_mail()
 {
-    if (mail_history_seen_ != mail_.history_changes()) {
-        mail_history_seen_ = mail_.history_changes();
-        reload_history();
-    }
     if (mail_connections_seen_ != mail_.connections()) {
         mail_connections_seen_ = mail_.connections();
         mail_adding_ = false;
@@ -326,7 +322,7 @@ void AppShell::draw_mail_page()
             ImGui::TextWrapped("%s", u8(s.result_lines[i].text).c_str());
         }
         if (s.result_lines.size() > shown)
-            text_tertiary(std::format("…e altre {}: le trovi tutte in Cronologia.", s.result_lines.size() - shown).c_str());
+            text_tertiary(std::format("…e altre {}: le trovi tutte nel log.", s.result_lines.size() - shown).c_str());
         if (secondary_button("Chiudi##mail_result"))
             mail_.clear_result();
         end_card();
@@ -737,7 +733,7 @@ void AppShell::draw_mail_confirmations(const MailState& s, const std::vector<con
         if (primary_button(automatic == 1 ? "Invia 1 disiscrizione" : std::format("Invia {} disiscrizioni", automatic).c_str())) {
             log::info(std::format(L"Posta: disiscrizione confermata per {} mittenti", automatic));
             mail_.clear_result();
-            mail_.start_unsubscribe(keys, history_path());
+            mail_.start_unsubscribe(keys);
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndDisabled();
@@ -761,7 +757,7 @@ void AppShell::draw_mail_confirmations(const MailState& s, const std::vector<con
         if (primary_button(("Sposta " + mails_text + " nel cestino").c_str())) {
             log::info(std::format(L"Posta: cestino confermato, {} mail di {} mittenti", mails, chosen.size()));
             mail_.clear_result();
-            mail_.start_trash(keys, history_path());
+            mail_.start_trash(keys);
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -786,20 +782,11 @@ void AppShell::draw_mail_confirmations(const MailState& s, const std::vector<con
                 if (!is_blocked(settings_, x->account, x->from.email))
                     settings_.blocked_senders.push_back({ x->account, x->from.email });
             if (save_mail_settings(std::format(L"{} mittenti bloccati", chosen.size()))) {
-                HistoryEntry e;
-                e.time = fmt::now_utc_ticks();
-                e.section = L"posta";
-                e.title = L"Posta: blocco";
-                e.summary = std::format(L"{} mittenti bloccati (si tolgono da Impostazioni)", chosen.size());
                 for (const SenderSummary* x : chosen)
-                    e.items.push_back({ to_wide(x->from.email), to_wide("in " + x->account), 0, true });
-                std::wstring error;
-                if (!append_history(history_path(), e, &error))
-                    log::error(L"Non riesco a scrivere la cronologia: " + error);
-                reload_history();
+                    log::info(L"Posta: bloccato " + to_wide(x->from.email) + L" in " + to_wide(x->account));
                 if (mail_block_trash_too_ && mails > 0) {
                     mail_.clear_result();
-                    mail_.start_trash(keys, history_path());
+                    mail_.start_trash(keys);
                 }
             }
             ImGui::CloseCurrentPopup();
@@ -876,7 +863,7 @@ void AppShell::draw_mail_settings_card()
         ImGui::SameLine();
         if (primary_button("Scollega")) {
             mail_.clear_result();
-            mail_.disconnect(mail_disconnect_, history_path());
+            mail_.disconnect(mail_disconnect_);
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();

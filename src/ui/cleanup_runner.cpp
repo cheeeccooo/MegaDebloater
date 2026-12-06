@@ -71,14 +71,12 @@ void CleanupRunner::scan_now(const std::vector<std::filesystem::path>& excluded)
     publish();
 }
 
-bool CleanupRunner::start_clean(std::vector<std::wstring> ids, std::vector<std::filesystem::path> excluded,
-                                std::filesystem::path history_file)
+bool CleanupRunner::start_clean(std::vector<std::wstring> ids, std::vector<std::filesystem::path> excluded)
 {
     const auto current = scan();
     if (!current || !begin(true))
         return false;
-    worker_ = std::jthread([this, current, ids = std::move(ids), excluded = std::move(excluded),
-                            history_file = std::move(history_file)](std::stop_token) {
+    worker_ = std::jthread([this, current, ids = std::move(ids), excluded = std::move(excluded)](std::stop_token) {
         ComScope com;
         CleanupRun run;
         run.started = fmt::now_utc_ticks();
@@ -101,12 +99,13 @@ bool CleanupRunner::start_clean(std::vector<std::wstring> ids, std::vector<std::
         run.cancelled = run.cancelled || cancel_;
         run.finished = fmt::now_utc_ticks();
         run.free_after = volume_free_bytes(paths_.system_drive);
-        const HistoryEntry entry = history_entry_for(run);
-        log::info(std::format(L"Pulizia: fine. {}{}. {} Byte esatti: {} prima, {} dopo.", entry.summary,
+        log::info(std::format(L"Pulizia: fine. {}{}. {} Byte esatti: {} prima, {} dopo.", cleanup_summary(run.freed(), run.skipped_files()),
                               run.cancelled ? L" (interrotta)" : L"",
                               free_space_change(drive_of(paths_.system_drive), run.free_before, run.free_after), run.free_before,
                               run.free_after));
-        finish_run(std::move(run), entry, history_file);
+        for (const auto& r : run.results)
+            log::info(L"Pulizia: " + r.title + L" · " + result_detail(r));
+        finish_run(std::move(run));
         cleaning_ = false;
         cancel_ = false;
         scan_now(excluded);
@@ -117,11 +116,11 @@ bool CleanupRunner::start_clean(std::vector<std::wstring> ids, std::vector<std::
     return true;
 }
 
-bool CleanupRunner::start_empty_recycle_bin(std::vector<std::filesystem::path> excluded, std::filesystem::path history_file)
+bool CleanupRunner::start_empty_recycle_bin(std::vector<std::filesystem::path> excluded)
 {
     if (!begin(true))
         return false;
-    worker_ = std::jthread([this, excluded = std::move(excluded), history_file = std::move(history_file)](std::stop_token) {
+    worker_ = std::jthread([this, excluded = std::move(excluded)](std::stop_token) {
         ComScope com;
         set_progress(L"Svuoto il Cestino…");
         CleanupRun run;
@@ -130,10 +129,8 @@ bool CleanupRunner::start_empty_recycle_bin(std::vector<std::filesystem::path> e
         run.results.push_back(empty_recycle_bin());
         run.finished = fmt::now_utc_ticks();
         run.free_after = volume_free_bytes(paths_.system_drive);
-        HistoryEntry entry = history_entry_for(run);
-        entry.section = L"cestino";
-        entry.title = L"Cestino svuotato";
-        finish_run(std::move(run), entry, history_file);
+        log::info(L"Cestino: " + cleanup_summary(run.freed(), run.skipped_files()));
+        finish_run(std::move(run));
         cleaning_ = false;
         scan_now(excluded);
         set_progress({});
@@ -143,17 +140,8 @@ bool CleanupRunner::start_empty_recycle_bin(std::vector<std::filesystem::path> e
     return true;
 }
 
-void CleanupRunner::finish_run(CleanupRun run, const HistoryEntry& entry, const std::filesystem::path& history_file)
+void CleanupRunner::finish_run(CleanupRun run)
 {
-    std::wstring error, note;
-    if (!history_file.empty()) {
-        if (append_history(history_file, entry, &error, &note))
-            log::info(L"Cronologia aggiornata: " + entry.title + L" · " + entry.summary);
-        else
-            log::error(L"Non riesco a scrivere la cronologia: " + error);
-        if (!note.empty())
-            log::warning(L"Cronologia: " + note);
-    }
     {
         std::lock_guard lock(mutex_);
         last_run_ = std::make_shared<const CleanupRun>(std::move(run));

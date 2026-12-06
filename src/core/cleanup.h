@@ -3,7 +3,6 @@
 // Pulizia (plan, 5.2): categories, read-only size calculation, execution and summary.
 // Discovery takes every base folder from CleanupPaths, so tests can run it on a fake tree.
 
-#include "core/history.h"
 #include "platform/fileops.h"
 
 #include <atomic>
@@ -134,7 +133,6 @@ CategoryResult empty_recycle_bin();
 std::wstring cleanup_summary(uint64_t freed, uint64_t skipped);
 // "1.234 file · 12 saltati perché in uso" for one category.
 std::wstring result_detail(const CategoryResult& r);
-HistoryEntry history_entry_for(const CleanupRun& run);
 // "Spazio libero su C: 861 GB prima, 861 GB dopo (+572 MB)." The change is shown because the two
 // totals often round to the same number.
 std::wstring free_space_change(const std::wstring& drive, uint64_t before, uint64_t after);

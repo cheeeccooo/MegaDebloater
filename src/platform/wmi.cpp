@@ -297,6 +297,59 @@ WmiResult wmi_query(const std::wstring& name_space, const std::wstring& wql)
     return result;
 }
 
+long wmi_call_static(const std::wstring& name_space, const std::wstring& class_name, const std::wstring& method,
+                     const std::vector<std::pair<std::wstring, std::wstring>>& string_args, long* return_value)
+{
+    if (return_value)
+        *return_value = -1;
+    wil::com_ptr<IWbemServices> svc;
+    HRESULT hr = connect(name_space, svc.put());
+    if (FAILED(hr))
+        return hr;
+    wil::unique_bstr cls(SysAllocString(class_name.c_str()));
+    wil::unique_bstr meth(SysAllocString(method.c_str()));
+    wil::com_ptr<IWbemClassObject> class_obj;
+    hr = svc->GetObject(cls.get(), 0, nullptr, class_obj.put(), nullptr);
+    if (FAILED(hr))
+        return hr;
+    wil::com_ptr<IWbemClassObject> in_def;
+    hr = class_obj->GetMethod(method.c_str(), 0, in_def.put(), nullptr);
+    if (FAILED(hr))
+        return hr;
+    wil::com_ptr<IWbemClassObject> in;
+    if (in_def) {
+        hr = in_def->SpawnInstance(0, in.put());
+        if (FAILED(hr))
+            return hr;
+        for (const auto& [name, value] : string_args) {
+            VARIANT v;
+            VariantInit(&v);
+            v.vt = VT_BSTR;
+            v.bstrVal = SysAllocString(value.c_str());
+            hr = in->Put(name.c_str(), 0, &v, 0);
+            VariantClear(&v);
+            if (FAILED(hr))
+                return hr;
+        }
+    }
+    wil::com_ptr<IWbemClassObject> out;
+    hr = svc->ExecMethod(cls.get(), meth.get(), 0, nullptr, in.get(), out.put(), nullptr);
+    if (FAILED(hr))
+        return hr;
+    if (out && return_value) {
+        VARIANT v;
+        VariantInit(&v);
+        if (SUCCEEDED(out->Get(L"ReturnValue", 0, &v, nullptr, nullptr))) {
+            if (v.vt == VT_I4)
+                *return_value = v.lVal;
+            else if (v.vt == VT_UI4)
+                *return_value = static_cast<long>(v.ulVal);
+        }
+        VariantClear(&v);
+    }
+    return hr;
+}
+
 void wmi_release_thread_cache()
 {
     t_cache.services.clear();

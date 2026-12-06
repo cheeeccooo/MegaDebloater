@@ -34,6 +34,23 @@ std::optional<unsigned> read_index(const GUID* scheme, const GUID& sub, const GU
     return value;
 }
 
+// Windows default of a setting for a base scheme (Balanced, High performance, Power saver);
+// custom schemes take the defaults of Balanced.
+std::optional<unsigned> read_default(const GUID* scheme, const GUID& sub, const GUID& setting, bool ac)
+{
+    const GUID* personality = &GUID_TYPICAL_POWER_SAVINGS;
+    if (IsEqualGUID(*scheme, GUID_MIN_POWER_SAVINGS))
+        personality = &GUID_MIN_POWER_SAVINGS;
+    else if (IsEqualGUID(*scheme, GUID_MAX_POWER_SAVINGS))
+        personality = &GUID_MAX_POWER_SAVINGS;
+    DWORD value = 0;
+    const DWORD rc = ac ? PowerReadACDefaultIndex(nullptr, personality, &sub, &setting, &value)
+                        : PowerReadDCDefaultIndex(nullptr, personality, &sub, &setting, &value);
+    if (rc != ERROR_SUCCESS)
+        return std::nullopt;
+    return value;
+}
+
 } // namespace
 
 PowerInfo read_power()
@@ -64,6 +81,8 @@ PowerInfo read_power()
 
         p.boost_ac = read_index(active, GUID_PROCESSOR_SETTINGS_SUBGROUP, kPerfBoostMode, true);
         p.boost_dc = read_index(active, GUID_PROCESSOR_SETTINGS_SUBGROUP, kPerfBoostMode, false);
+        p.boost_default_ac = read_default(active, GUID_PROCESSOR_SETTINGS_SUBGROUP, kPerfBoostMode, true);
+        p.boost_default_dc = read_default(active, GUID_PROCESSOR_SETTINGS_SUBGROUP, kPerfBoostMode, false);
         p.sleep_ac_s = read_index(active, GUID_SLEEP_SUBGROUP, GUID_STANDBY_TIMEOUT, true);
         p.sleep_dc_s = read_index(active, GUID_SLEEP_SUBGROUP, GUID_STANDBY_TIMEOUT, false);
         p.display_ac_s = read_index(active, GUID_VIDEO_SUBGROUP, GUID_VIDEO_POWERDOWN_TIMEOUT, true);

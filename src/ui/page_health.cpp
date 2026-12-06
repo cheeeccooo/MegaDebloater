@@ -2,6 +2,8 @@
 
 #include "core/format.h"
 #include "core/log.h"
+#include "core/settings_link.h"
+#include "platform/system.h"
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
 #include "ui/fonts.h"
@@ -49,7 +51,7 @@ bool is_serious(const HealthGroup& g)
 
 } // namespace
 
-void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const char* id_prefix)
+void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const char* id_prefix, bool fixes)
 {
     for (const auto& g : groups) {
         const std::string gid = std::string(id_prefix) + ":" + u8(g.id);
@@ -63,6 +65,23 @@ void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const ch
             if (show_expected)
                 value += "  →  " + u8(item.expected);
             const bool open = is_expanded(id);
+            const auto* fix = fixes ? setup_action_for(item.id) : nullptr;
+            if (fix) {
+                // Checkbox aligned with the first text line of the row.
+                const float y = ImGui::GetCursorPosY();
+                ImGui::SetCursorPosY(y + px(8) - ImGui::GetStyle().FramePadding.y);
+                bool chosen = setup_chosen_.count(fix->item.id) != 0;
+                ImGui::BeginDisabled(tweaks_.busy());
+                if (ImGui::Checkbox(("##fix" + id).c_str(), &chosen)) {
+                    if (chosen)
+                        setup_chosen_.insert(fix->item.id);
+                    else
+                        setup_chosen_.erase(fix->item.id);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine(0, px(8));
+                ImGui::SetCursorPosY(y);
+            }
             if (expandable_row(("##row" + id).c_str(), status_color(item.status), u8(item.title).c_str(), value.c_str(), open,
                                needs_action ? status_color(item.status) : ImVec4(0, 0, 0, 0)))
                 toggle(id);
@@ -78,6 +97,14 @@ void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const ch
                 small_heading("Cosa fare");
                 text_secondary(u8(item.action).c_str());
             }
+            if (const std::wstring link = check_settings_link(item.id); !link.empty()) {
+                if (item.action.empty())
+                    ImGui::Dummy({ 0, px(2) });
+                if (secondary_button((glyph(icon::kOpenExternal) + "  Apri in Windows##win" + id).c_str()) && !open_windows_setting(link))
+                    log::warning(L"Non si apre in Windows: " + link);
+            }
+            if (fixes)
+                draw_check_fix(item);
             if (!item.source.empty())
                 text_tertiary(("Fonte: " + u8(item.source)).c_str());
             ImGui::Unindent(px(22));

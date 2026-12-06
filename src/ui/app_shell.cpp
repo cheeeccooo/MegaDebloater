@@ -33,7 +33,7 @@ const std::array<PageInfo, 9>& pages()
         { Section::Overview, icon::kHome, "Panoramica", "Lo stato del tuo PC a colpo d'occhio.", "M1",
           { "Modello del PC, processore, scheda video, memoria e versione di Windows.",
             "Una barra per ogni disco: file tuoi, Windows e programmi, quello che si può togliere e lo spazio libero.",
-            "Il riassunto di ogni sezione e l'ultima pulizia." } },
+            "Il riassunto di ogni sezione." } },
         { Section::Cleanup, icon::kBroom, "Pulizia", "Libera spazio togliendo file temporanei e cache.", "M2",
           { "File temporanei, cache di Windows Update e di Ottimizzazione recapito, miniature.",
             "Cache dei browser installati e degli strumenti per sviluppatori (conda, pip, npm).",
@@ -41,10 +41,9 @@ const std::array<PageInfo, 9>& pages()
         { Section::Space, icon::kHardDrive, "Spazio", "Scopri cosa occupa i tuoi dischi.", "M6",
           { "Le cartelle più grandi di ogni disco, ad albero.",
             "Un clic per aprirle in Esplora file. Da qui non si cancella niente." } },
-        { Section::Programs, icon::kAllApps, "Programmi", "Programmi installati, aggiornamenti e avvio.", "M5",
+        { Section::Programs, icon::kAllApps, "Programmi", "Programmi installati e aggiornamenti.", "M5",
           { "Tutti i programmi installati, con dimensione e disinstallazione.",
-            "Gli aggiornamenti disponibili con winget, uno alla volta o tutti insieme.",
-            "I programmi che partono all'accensione, da attivare o disattivare." } },
+            "Gli aggiornamenti disponibili con winget, uno alla volta o tutti insieme." } },
         { Section::Health, icon::kHealth, "Salute", "Errori, dischi e sicurezza del PC.", "M1",
           { "Gli errori degli ultimi 30 giorni raggruppati per causa, con cosa significano e cosa fare.",
             "Salute e usura dei dischi.",
@@ -53,15 +52,13 @@ const std::array<PageInfo, 9>& pages()
           { "Una guida passo passo per collegare le tue caselle Gmail.",
             "Le iscrizioni e i mittenti che non leggi mai, ricavati solo dalle intestazioni delle mail.",
             "Disiscrizione, Cestino e blocco dei mittenti." } },
-        { Section::Setup, icon::kChecklist, "Primo avvio",
-          "Controlla che il PC sia configurato bene e togli quello che non ti serve.", "M1 (controllo) e M4 (modifiche)",
+        { Section::System, icon::kChecklist, "Sistema", "Controlla che il PC sia configurato bene.", "M1 (controllo) e M4 (sistemazioni)",
           { "Il controllo capillare di RAM, processore, scheda video, dischi, monitor, rete e firmware.",
-            "Il confronto con un riferimento salvato, utile dopo un aggiornamento del BIOS.",
-            "Le modifiche del catalogo e le app preinstallate da togliere, tutte annullabili." } },
-        { Section::History, icon::kHistory, "Cronologia",
-          "Tutto quello che l'app ha cambiato, con il modo per tornare indietro.", "M2 e M4",
-          { "Ogni azione con data, dettagli e spazio liberato.",
-            "«Annulla le modifiche» per impostazioni, energia, schermo e programmi all'avvio." } },
+            "Il confronto con un riferimento salvato, utile dopo un aggiornamento del BIOS." } },
+        { Section::Debloat, icon::kDebloat, "Debloat", "Togli quello che non ti serve.", "M4",
+          { "I programmi che partono all'accensione.",
+            "Le impostazioni di Windows divise per argomento, ognuna con un interruttore.",
+            "In fondo a ogni scheda la zona pericolosa." } },
         { Section::Settings, icon::kSettings, "Impostazioni", "Versione, dati dell'app e preferenze.", "", {} },
     } };
     return list;
@@ -70,8 +67,8 @@ const std::array<PageInfo, 9>& pages()
 const PageInfo& page(Section s) { return pages()[static_cast<size_t>(s)]; }
 
 constexpr Section kMainSections[] = { Section::Overview, Section::Cleanup, Section::Space, Section::Programs,
-                                      Section::Health,   Section::Mail,    Section::Setup };
-constexpr Section kBottomSections[] = { Section::History, Section::Settings };
+                                      Section::Health,   Section::Mail,    Section::System,   Section::Debloat };
+constexpr Section kBottomSections[] = { Section::Settings };
 
 // Two-column "label  value" row inside a table.
 void info_row(const char* label, const std::string& value)
@@ -98,15 +95,18 @@ bool begin_info_table(const char* id)
 
 const char* section_slug(Section s)
 {
-    static constexpr const char* kSlugs[kSectionCount] = { "panoramica", "pulizia",     "spazio",
-                                                           "programmi",  "salute",      "posta",
-                                                           "primo-avvio", "cronologia", "impostazioni" };
+    static constexpr const char* kSlugs[kSectionCount] = { "panoramica", "pulizia", "spazio",  "programmi",   "salute",
+                                                           "posta",      "sistema", "debloat", "impostazioni" };
     return kSlugs[static_cast<size_t>(s)];
 }
 
-AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail)
-    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths)), mail_(mail)
+AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail,
+                   TweakRunner& tweaks)
+    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths)), mail_(mail), tweaks_(tweaks)
 {
+    catalog_ = tweaks::load_catalog(&catalog_error_);
+    if (!catalog_)
+        log::error(L"Catalogo delle impostazioni non leggibile: " + catalog_error_);
     mail_guide_ = mail::load_guide(info_.data_dir, &mail_guide_note_);
     if (!mail_guide_note_.empty())
         log::warning(L"Posta: " + mail_guide_note_);
@@ -115,9 +115,6 @@ AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cl
     settings_load_ = load_settings(settings_path(), settings_, &settings_error_);
     if (settings_load_ == SettingsLoad::Invalid)
         log::error(L"Impostazioni non leggibili, pulizia bloccata: " + settings_error_);
-    reload_history();
-    if (!history_error_.empty())
-        log::warning(L"Cronologia non leggibile: " + history_error_);
 }
 
 const std::vector<std::filesystem::path>& AppShell::excluded_paths() const
@@ -137,11 +134,9 @@ void AppShell::expand_examples()
         return;
     if (const auto scan = cleanup_.scan(); scan && !scan->categories.empty())
         expanded_.insert("clean:" + to_utf8(scan->categories.front().id));
-    if (!history_.empty())
-        expanded_.insert(std::format("hist:{}:0", history_.back().time));
     if (!a->health.empty())
         expanded_.insert("err:" + to_utf8(a->health.front().id));
-    // First item to fix in Primo avvio, or the first item at all.
+    // First item to fix in Sistema, or the first item at all.
     for (const auto& g : a->setup)
         for (const auto& i : g.items)
             if (i.status == Status::Attention || i.status == Status::Warning) {
@@ -165,10 +160,16 @@ void AppShell::draw()
                                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
     poll_cleanup();
     poll_mail();
+    poll_tweaks();
     ImGui::Begin("##root", nullptr, root_flags);
     draw_sidebar();
     ImGui::SameLine(0, 0);
     draw_content();
+    // Outside the content child (Sistema and Debloat open them): same spacing as the pages.
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, { px(28), px(24) });
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, { px(8), px(8) });
+    draw_tweak_confirmations();
+    ImGui::PopStyleVar(2);
     ImGui::End();
 }
 
@@ -194,7 +195,7 @@ void AppShell::draw_sidebar()
             current_ = s;
     }
 
-    // Bottom group: History, Settings and the version, anchored to the bottom edge.
+    // Bottom group: Settings and the version, anchored to the bottom edge.
     const float item_h = px(40);
     const float spacing = ImGui::GetStyle().ItemSpacing.y;
     const float version_h = ImGui::GetTextLineHeight() + px(10);
@@ -244,14 +245,14 @@ void AppShell::draw_content()
     case Section::Health:
         draw_health_page();
         break;
-    case Section::Setup:
-        draw_setup_page();
+    case Section::System:
+        draw_system_page();
+        break;
+    case Section::Debloat:
+        draw_debloat_page();
         break;
     case Section::Cleanup:
         draw_cleanup_page();
-        break;
-    case Section::History:
-        draw_history_page();
         break;
     case Section::Mail:
         draw_account_banner();

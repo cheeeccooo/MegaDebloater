@@ -252,7 +252,7 @@ void md_reference(std::wstring& o, const ReportInput& in)
 {
     o += L"## Confronto col riferimento\n\n";
     if (!in.reference) {
-        o += in.reference_error.empty() ? L"Nessun riferimento salvato (si salva da Primo avvio → «Salva come riferimento»).\n\n"
+        o += in.reference_error.empty() ? L"Nessun riferimento salvato (si salva da Sistema → «Salva come riferimento»).\n\n"
                                         : in.reference_error + L"\n\n";
         return;
     }
@@ -446,31 +446,82 @@ void md_cleanup(std::wstring& o, const ReportInput& in)
     o += L"\n";
 }
 
-void md_history(std::wstring& o, const ReportInput& in)
+void md_catalog(std::wstring& o, const ReportInput& in)
 {
-    o += L"## Cronologia\n\n";
-    if (!in.history_error.empty())
-        o += in.history_error + L"\n\n";
-    if (!in.history || in.history->empty()) {
-        o += L"Nessuna operazione registrata.\n\n";
+    o += L"## Catalogo delle impostazioni\n\n";
+    if (!in.catalog) {
+        o += (in.catalog_error.empty() ? std::wstring(L"Non letto.") : L"Non letto: " + in.catalog_error) + L"\n\n";
         return;
     }
-    constexpr size_t kMax = 20;
-    const auto& h = *in.history;
-    o += L"| Quando | Operazione | Risultato | Spazio libero prima → dopo |\n|---|---|---|---|\n";
-    for (size_t i = 0; i < h.size() && i < kMax; ++i) {
-        const HistoryEntry& e = h[h.size() - 1 - i];
-        o += L"| " + fmt::timestamp_utc_ticks(e.time) + L" | " + cell(e.title) + L" | " + cell(e.summary) + L" | " +
-             (e.free_before ? fmt::bytes(e.free_before) + L" → " + fmt::bytes(e.free_after) + L" (" +
-                                  (e.free_after >= e.free_before ? L"+" + fmt::bytes(e.free_after - e.free_before)
-                                                                 : L"−" + fmt::bytes(e.free_before - e.free_after)) +
-                                  L")"
-                            : std::wstring()) +
-             L" |\n";
+    int active = 0, to_fix = 0;
+    for (const auto& r : *in.catalog) {
+        active += r.active ? 1 : 0;
+        to_fix += r.suggested && r.readable && !r.active ? 1 : 0;
     }
-    if (h.size() > kMax)
-        o += std::format(L"\nMostrate le {} più recenti su {}.\n", kMax, h.size());
+    o += std::format(L"{} voci · già attive: {} · consigliate da applicare: {}. Si cambiano solo dall'app, con anteprima e conferma.\n\n",
+                     in.catalog->size(), active, to_fix);
+    o += L"| Gruppo | Voce | Id | Stato | Tipo | Impatto |\n|---|---|---|---|---|---|\n";
+    for (const auto& r : *in.catalog) {
+        const std::wstring state = !r.readable ? L"non letta: " + r.error : r.active ? L"attiva" : r.partial ? L"in parte" : L"non attiva";
+        o += L"| " + cell(r.group) + L" | " + cell(r.title) + L" | " + r.id + L" | " + cell(state) + L" | " +
+             (r.advanced ? L"zona pericolosa" : r.suggested ? L"consigliata" : L"a scelta") + std::format(L" | {}/3 |\n", r.impact);
+    }
     o += L"\n";
+}
+
+void md_startup(std::wstring& o, const ReportInput& in)
+{
+    o += L"## Programmi all'avvio\n\n";
+    if (!in.startup) {
+        o += L"Non letti.\n\n";
+        return;
+    }
+    int on = 0;
+    for (const auto& e : *in.startup)
+        on += e.enabled ? 1 : 0;
+    o += std::format(L"{} voci · partono all'avvio: {}. Si cambiano solo dall'app (Debloat → Avvio), con anteprima e conferma.\n\n",
+                     in.startup->size(), on);
+    if (in.startup->empty())
+        return;
+    o += L"| Programma | Editore | Dove | Stato | Comando |\n|---|---|---|---|---|\n";
+    for (const auto& e : *in.startup) {
+        std::wstring state = e.enabled ? L"parte" : L"non parte";
+        if (e.policy)
+            state += L" (criterio)";
+        if (e.windows_component)
+            state += L" · componente di Windows";
+        o += L"| " + cell(e.display_name()) + L" | " + cell(e.publisher) + L" | " + cell(tweaks::startup_source_text(e.source)) + L" | " +
+             cell(state) + L" | " + cell(e.command) + L" |\n";
+    }
+    o += L"\n";
+}
+
+json j_catalog(const ReportInput& in)
+{
+    json items = json::array();
+    if (in.catalog)
+        for (const auto& r : *in.catalog)
+            items.push_back({ { "id", u8(r.id) },           { "group", u8(r.group) },   { "title", u8(r.title) },
+                              { "suggested", r.suggested }, { "advanced", r.advanced }, { "readable", r.readable },
+                              { "active", r.active },       { "partial", r.partial },   { "error", u8(r.error) },
+                              { "impact", r.impact } });
+    return { { "read", in.catalog.has_value() }, { "error", u8(in.catalog_error) }, { "items", std::move(items) } };
+}
+
+json j_startup(const ReportInput& in)
+{
+    json items = json::array();
+    if (in.startup)
+        for (const auto& e : *in.startup)
+            items.push_back({ { "id", u8(e.id) },
+                              { "name", u8(e.display_name()) },
+                              { "publisher", u8(e.publisher) },
+                              { "where", u8(tweaks::startup_source_text(e.source)) },
+                              { "enabled", e.enabled },
+                              { "policy", e.policy },
+                              { "windows_component", e.windows_component },
+                              { "command", u8(e.command) } });
+    return { { "read", in.startup.has_value() }, { "items", std::move(items) } };
 }
 
 json j_cleanup(const ReportInput& in)
@@ -505,27 +556,6 @@ json j_cleanup(const ReportInput& in)
              { "excluded_paths", std::move(excluded) },
              { "settings_error", u8(in.settings_error) },
              { "categories", std::move(cats) } };
-}
-
-json j_history(const ReportInput& in)
-{
-    json list = json::array();
-    if (in.history)
-        for (auto it = in.history->rbegin(); it != in.history->rend(); ++it) {
-            json items = json::array();
-            for (const auto& i : it->items)
-                items.push_back({ { "title", u8(i.title) }, { "detail", u8(i.detail) }, { "freed_bytes", i.freed_bytes }, { "ok", i.ok } });
-            list.push_back({ { "time", u8(fmt::timestamp_utc_ticks(it->time)) },
-                             { "section", u8(it->section) },
-                             { "title", u8(it->title) },
-                             { "summary", u8(it->summary) },
-                             { "freed_bytes", it->freed_bytes },
-                             { "skipped_files", it->skipped_files },
-                             { "free_before", it->free_before },
-                             { "free_after", it->free_after },
-                             { "items", std::move(items) } });
-        }
-    return { { "error", u8(in.history_error) }, { "entries", std::move(list) } };
 }
 
 json j_space(const SystemSnapshot& s)
@@ -611,22 +641,23 @@ std::string report_markdown(const ReportInput& in, const std::wstring& section)
     }
     if (wants(section, L"salute"))
         md_health(o, a);
-    if (wants(section, L"primo-avvio")) {
+    if (wants(section, L"sistema")) {
         const CheckCounts c = count_checks(a.setup);
-        o += std::format(L"## Primo avvio: controllo del PC\n\nda sistemare: {} · avvisi: {} · a posto: {} · informative: {} · non lette: {} · totale: {}.\n\n",
+        o += std::format(L"## Sistema: controllo del PC\n\nda sistemare: {} · avvisi: {} · a posto: {} · informative: {} · non lette: {} · totale: {}.\n\n",
                          c.attention, c.warning, c.ok, c.info, c.unknown, c.total());
         md_checks(o, a.setup, L"### ");
     }
+    if (wants(section, L"catalogo"))
+        md_catalog(o, in);
+    if (wants(section, L"avvio"))
+        md_startup(o, in);
     if (wants(section, L"spazio"))
         md_space(o, s);
     if (wants(section, L"pulizia"))
         md_cleanup(o, in);
-    if (wants(section, L"cronologia"))
-        md_history(o, in);
     if (wants(section, L"riferimento"))
         md_reference(o, in);
     if (section.empty()) {
-        o += L"## Catalogo debloat\n\nNon ancora disponibile: arriva con la tappa M4.\n\n";
         if (!s.notes.empty()) {
             o += L"## Note di lettura\n\n";
             for (const auto& n : s.notes)
@@ -653,17 +684,19 @@ std::string report_json(const ReportInput& in, const std::wstring& section)
         j["hardware"] = j_hardware(s);
     if (wants(section, L"salute"))
         j["health"] = j_health(a);
-    if (wants(section, L"primo-avvio")) {
+    if (wants(section, L"sistema")) {
         const CheckCounts c = count_checks(a.setup);
         j["setup"] = { { "attention", c.attention }, { "warning", c.warning }, { "ok", c.ok }, { "info", c.info }, { "unknown", c.unknown },
                        { "groups", j_checks(a.setup) } };
     }
+    if (wants(section, L"catalogo"))
+        j["catalog"] = j_catalog(in);
+    if (wants(section, L"avvio"))
+        j["startup"] = j_startup(in);
     if (wants(section, L"spazio"))
         j["space"] = j_space(s);
     if (wants(section, L"pulizia"))
         j["cleanup"] = j_cleanup(in);
-    if (wants(section, L"cronologia"))
-        j["history"] = j_history(in);
     if (wants(section, L"riferimento"))
         j["reference"] = j_reference(in);
     if (section.empty()) {

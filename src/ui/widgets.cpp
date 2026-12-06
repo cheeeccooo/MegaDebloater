@@ -358,4 +358,30 @@ float draw_badge(ImVec2 pos, const char* text, const ImVec4& col)
     return ts.x + pad.x * 2;
 }
 
+float toggle_switch_width()
+{
+    return ImGui::GetFrameHeight() * 0.75f * 1.85f;
+}
+
+bool toggle_switch(const char* id, bool* on)
+{
+    const float frame_h = ImGui::GetFrameHeight();
+    const float h = frame_h * 0.75f;
+    const float w = toggle_switch_width();
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const bool pressed = ImGui::InvisibleButton(id, { w, frame_h });
+    if (pressed)
+        *on = !*on;
+    const bool hovered = ImGui::IsItemHovered();
+    const ImVec2 a = { pos.x, pos.y + (frame_h - h) * 0.5f };
+    const ImVec2 b = { a.x + w, a.y + h };
+    const ImVec4 track = *on ? (hovered ? color::kAccentHover : color::kAccent) : (hovered ? color::rgb(78, 78, 84) : color::rgb(64, 64, 70));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(a, b, ImGui::GetColorU32(track), h * 0.5f);
+    const float r = h * 0.5f - px(3);
+    const float cx = *on ? b.x - h * 0.5f : a.x + h * 0.5f;
+    dl->AddCircleFilled({ cx, a.y + h * 0.5f }, r, ImGui::GetColorU32(color::kText));
+    return pressed;
+}
+
 } // namespace md::ui

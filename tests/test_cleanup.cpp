@@ -1,5 +1,4 @@
 #include "core/cleanup.h"
-#include "core/history.h"
 #include "core/settings.h"
 
 #include <doctest/doctest.h>
@@ -283,19 +282,9 @@ TEST_CASE("settings round trip and validation")
     CHECK_FALSE(error.empty());
 }
 
-TEST_CASE("history: append, read back, and an unreadable file is set aside")
+TEST_CASE("result texts of a cleaning")
 {
-    TempFolder tmp;
-    const fs::path file = tmp.path / L"history.json";
-    std::vector<HistoryEntry> entries;
-    CHECK(load_history(file, entries));
-    CHECK(entries.empty());
-
     CleanupRun run;
-    run.started = 100;
-    run.finished = 200;
-    run.free_before = 1000;
-    run.free_after = 3048;
     CategoryResult temp{ L"temp", L"File temporanei", true, true, 2048 };
     temp.stats.files = 3;
     temp.stats.bytes = 2048;
@@ -306,35 +295,10 @@ TEST_CASE("history: append, read back, and an unreadable file is set aside")
     edge.message = L"Edge è aperto";
     run.results.push_back(edge);
 
-    const HistoryEntry e = history_entry_for(run);
-    CHECK(e.summary == L"Liberati 2 KB · 1 file saltato perché in uso o protetto");
-    CHECK(e.freed_bytes == 2048);
-    REQUIRE(e.items.size() == 2);
-    CHECK(e.items[0].ok);
-    CHECK(e.items[0].detail.find(L"3 file tolti") != std::wstring::npos);
-    CHECK_FALSE(e.items[1].ok);
-    CHECK(e.items[1].detail == L"Edge è aperto");
-
-    REQUIRE(append_history(file, e));
-    REQUIRE(append_history(file, e));
-    REQUIRE(load_history(file, entries));
-    CHECK(entries.size() == 2);
-    CHECK(entries[1].free_after == 3048);
-    CHECK(entries[1].items[0].title == L"File temporanei");
-    CHECK(last_entry(entries, { L"pulizia" }) == &entries[1]);
-    CHECK(last_entry(entries, { L"cestino" }) == nullptr);
-
-    write_text(file, "{rotto");
-    std::wstring note;
-    REQUIRE(append_history(file, e, nullptr, &note));
-    CHECK_FALSE(note.empty());
-    REQUIRE(load_history(file, entries));
-    CHECK(entries.size() == 1);
-    int aside = 0;
-    for (const auto& f : fs::directory_iterator(tmp.path))
-        if (f.path().filename().wstring().starts_with(L"history.illeggibile-"))
-            ++aside;
-    CHECK(aside == 1);
+    CHECK(cleanup_summary(run.freed(), run.skipped_files()) == L"Liberati 2 KB · 1 file saltato perché in uso o protetto");
+    CHECK(run.freed() == 2048);
+    CHECK(result_detail(run.results[0]).find(L"3 file tolti") != std::wstring::npos);
+    CHECK(result_detail(run.results[1]) == L"Edge è aperto");
 }
 
 TEST_CASE("summary texts")

@@ -129,7 +129,6 @@ void AppShell::poll_cleanup()
     if (cleanup_runs_seen_ != cleanup_.runs_finished()) {
         cleanup_runs_seen_ = cleanup_.runs_finished();
         show_cleanup_result_ = true;
-        reload_history();
         // The disk bars and the free space of the analysis are now old.
         if (!analysis_.running())
             analysis_.start();
@@ -366,7 +365,7 @@ void AppShell::draw_cleanup_page()
                 list += (list.empty() ? L"" : L", ") + c->title;
             log::info(L"Pulizia confermata: " + list);
             show_cleanup_result_ = false;
-            cleanup_.start_clean(std::move(ids), settings_.excluded_paths, history_path());
+            cleanup_.start_clean(std::move(ids), settings_.excluded_paths);
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
@@ -389,7 +388,7 @@ void AppShell::draw_cleanup_page()
         if (primary_button("Svuota")) {
             log::info(L"Svuotamento del Cestino confermato");
             show_cleanup_result_ = false;
-            cleanup_.start_empty_recycle_bin(settings_.excluded_paths, history_path());
+            cleanup_.start_empty_recycle_bin(settings_.excluded_paths);
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();

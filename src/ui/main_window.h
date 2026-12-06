@@ -34,6 +34,9 @@ public:
     // Asked when the user closes the window: a non-empty text is shown and the window stays open
     // (e.g. while a cleanup is running).
     static void set_close_guard(std::function<std::wstring()> guard);
+    // Called on the UI thread when the user comes back to the app (WM_ACTIVATEAPP) or the display
+    // mode changes: things may have been changed meanwhile in other programs.
+    static void set_activate_hook(std::function<void()> hook);
 
 private:
     static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);

@@ -1,4 +1,4 @@
-// Primo avvio (plan, 5.6): the deep read-only check of the PC and the reference.
+// Sistema (plan, 5.6): the deep check of the PC, the fixes that can be applied from here, and the reference.
 
 #include "core/format.h"
 #include "core/log.h"
@@ -125,7 +125,7 @@ void AppShell::draw_reference_card()
     end_card();
 }
 
-void AppShell::draw_setup_page()
+void AppShell::draw_system_page()
 {
     const auto a = analysis_.result();
     std::string summary;
@@ -138,7 +138,7 @@ void AppShell::draw_setup_page()
         if (c.unknown)
             summary += std::format(" · {} non lette", c.unknown);
     }
-    if (!draw_analysis_header("Primo avvio", summary, "Rileggi"))
+    if (!draw_analysis_header("Sistema", summary, "Rileggi"))
         return;
 
     // Actions on the reference. Saving writes only reference.json in the app's data folder.
@@ -179,18 +179,14 @@ void AppShell::draw_setup_page()
     }
 
     draw_reference_card();
+    draw_tweak_progress_and_result();
+    draw_outside_change_banner();
 
-    tab_bar("##setup_tabs", { "Controllo del PC", "App preinstallate e programmi" }, setup_tab_);
-    if (setup_tab_ == 1) {
-        begin_card("##apps_coming");
-        icon_text(icon::kInfo, color::kAccentText, "Questa scheda arriva con le tappe M4 e M5");
-        text_secondary("Il catalogo delle app preinstallate e delle impostazioni da cambiare, ognuna con anteprima, conferma e annullamento.");
-        end_card();
-        return;
-    }
-    text_tertiary("Ogni valore è confrontato con quello che questo hardware può fare. Per ora il controllo legge soltanto: le modifiche arrivano con la tappa M4. Clicca una voce per i dettagli e la fonte del dato.");
+    draw_setup_apply_card();
+    text_tertiary("Ogni valore è confrontato con quello che questo hardware può fare. Le voci con la casella si sistemano da qui; per le altre, "
+                  "clicca la voce: c'è il percorso da seguire e la fonte del dato.");
     ImGui::Dummy({ 0, px(2) });
-    draw_check_groups(a->setup, "setup");
+    draw_check_groups(a->setup, "setup", true);
 }
 
 } // namespace md::ui

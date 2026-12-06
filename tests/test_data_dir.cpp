@@ -45,10 +45,10 @@ TEST_CASE("an existing data folder is reused")
 {
     TempFolder tmp;
     REQUIRE(prepare_data_dir(tmp.path).ok());
-    std::ofstream(tmp.path / L"MegaDebloater_data" / L"history.json") << "[]";
+    std::ofstream(tmp.path / L"MegaDebloater_data" / L"settings.json") << "{}";
     const DataDir d = prepare_data_dir(tmp.path);
     CHECK(d.ok());
-    CHECK(std::filesystem::exists(d.root / L"history.json"));
+    CHECK(std::filesystem::exists(d.root / L"settings.json"));
 }
 
 TEST_CASE("a file with the folder's name is reported, not overwritten")

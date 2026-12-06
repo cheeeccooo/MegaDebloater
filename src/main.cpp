@@ -12,12 +12,16 @@
 #include "platform/console.h"
 #include "platform/elevation.h"
 #include "platform/strings.h"
+#include "platform/startup.h"
+#include "platform/system_ops.h"
+#include "core/tweaks/catalog.h"
 #include "platform/system.h"
 #include "platform/wmi.h"
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
 #include "ui/cleanup_runner.h"
 #include "ui/mail_runner.h"
+#include "ui/tweak_runner.h"
 #include "ui/main_window.h"
 #include "ui/screenshot.h"
 
@@ -121,11 +125,23 @@ int run_report(const CommandLine& cl, const std::function<void(const std::wstrin
         input.excluded_paths = settings.excluded_paths;
         input.cleanup = scan_cleanup(CleanupPaths::from_system(), settings.excluded_paths);
     }
-    if (cl.section.empty() || cl.section == L"cronologia") {
-        std::vector<HistoryEntry> history;
-        if (load_history(data / kHistoryFileName, history, &input.history_error))
-            input.history = std::move(history);
+    if (cl.section.empty() || cl.section == L"catalogo") {
+        // Reading only: registry, service configuration, hibernation state, DISM /Get-ReservedStorageState.
+        if (const auto catalog = tweaks::load_catalog(&input.catalog_error)) {
+            SystemBackend backend;
+            std::vector<CatalogReportRow> rows;
+            for (const auto& it : catalog->items) {
+                if (!it.valid_for(analysis.snapshot.windows.version.build))
+                    continue;
+                const auto st = tweaks::read_state(backend, it.steps);
+                const tweaks::Group* g = catalog->group(it.group);
+                rows.push_back({ it.id, g ? g->title : it.group, it.title, it.impact, it.suggested, it.advanced, st.readable, st.active, st.partial, st.error });
+            }
+            input.catalog = std::move(rows);
+        }
     }
+    if (cl.section.empty() || cl.section == L"avvio")
+        input.startup = read_startup_entries();  // read-only: Run keys, Startup folders, StartupApproved
 
     const std::string text = cl.format == ReportFormat::Json ? report_json(input, cl.section) : report_markdown(input, cl.section);
 
@@ -259,12 +275,16 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
         ui::CleanupRunner cleanup(cleanup_paths);
         ui::MailRunner mail(data.root); // reads the encrypted files only: no network until a click
         mail.reload();
-        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail);
+        ui::TweakRunner tweaks(data.root / L"ripristino");
+        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail, tweaks);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
             // Read-only: the first thing the user sees is the state of the PC and what can be removed.
             analysis.start();
             cleanup.start_scan(shell.excluded_paths());
+            // Changes made outside the app block the switches until the user reloads.
+            tweaks.start_watching();
+            ui::MainWindow::set_activate_hook([&tweaks] { tweaks.request_check(); });
             ui::MainWindow::set_close_guard([&cleanup]() -> std::wstring {
                 if (!cleanup.cleaning())
                     return {};
@@ -273,6 +293,7 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
             });
             result = window.run();
             ui::MainWindow::set_close_guard({});
+            ui::MainWindow::set_activate_hook({});
             mail.cancel(); // an operation on the mail stops at the next request
         } else {
             message_box(L"Non è stato possibile aprire la finestra di MegaDebloater.\n\nI dettagli sono nel log in:\n" +

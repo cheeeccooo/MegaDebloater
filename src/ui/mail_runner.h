@@ -60,11 +60,11 @@ public:
     bool start_connect(std::string email, std::string app_password);
     bool start_analyze(std::vector<std::string> accounts, int months);
     // RFC 8058 one-click for the senders that offer it.
-    bool start_unsubscribe(std::vector<SenderKey> senders, std::filesystem::path history_file);
+    bool start_unsubscribe(std::vector<SenderKey> senders);
     // Moves to the Gmail trash the mails of these senders found by the last analysis.
-    bool start_trash(std::vector<SenderKey> senders, std::filesystem::path history_file);
+    bool start_trash(std::vector<SenderKey> senders);
     // Deletes the saved password (no network). False if something is running.
-    bool disconnect(const std::string& account, const std::filesystem::path& history_file);
+    bool disconnect(const std::string& account);
 
     void cancel() { cancel_ = true; }
     bool cancel_requested() const { return cancel_.load(); }
@@ -73,8 +73,6 @@ public:
     std::wstring progress() const;
     std::shared_ptr<const MailState> state() const;
     unsigned generation() const { return generation_.load(); }
-    // Incremented when an operation that writes history.json ends.
-    unsigned history_changes() const { return history_changes_.load(); }
     // Incremented when a connection succeeds (the page closes the form).
     unsigned connections() const { return connections_.load(); }
 
@@ -88,8 +86,6 @@ private:
     void set_progress(const std::wstring& text);
     void set_result(std::wstring title, std::vector<MailResultLine> lines);
     template <class F> void update(F&& change);
-    void write_history(const std::filesystem::path& file, const std::wstring& title, const std::wstring& summary,
-                       const std::vector<MailResultLine>& lines);
     void mark_reconnect(const std::string& email);
 
     std::filesystem::path data_root_;
@@ -101,7 +97,6 @@ private:
     std::atomic<bool> connecting_{ false };
     std::atomic<bool> cancel_{ false };
     std::atomic<unsigned> generation_{ 0 };
-    std::atomic<unsigned> history_changes_{ 0 };
     std::atomic<unsigned> connections_{ 0 };
     std::jthread worker_;
 };

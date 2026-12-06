@@ -1,7 +1,6 @@
 #include "ui/mail_runner.h"
 
 #include "core/format.h"
-#include "core/history.h"
 #include "core/log.h"
 #include "core/mail/imap.h"
 #include "platform/http.h"
@@ -356,11 +355,11 @@ bool MailRunner::start_analyze(std::vector<std::string> accounts, int months)
     return true;
 }
 
-bool MailRunner::start_unsubscribe(std::vector<SenderKey> senders, std::filesystem::path history_file)
+bool MailRunner::start_unsubscribe(std::vector<SenderKey> senders)
 {
     if (senders.empty() || !begin(false))
         return false;
-    worker_ = std::jthread([this, senders = std::move(senders), history_file = std::move(history_file)](std::stop_token) {
+    worker_ = std::jthread([this, senders = std::move(senders)](std::stop_token) {
         std::vector<MailResultLine> lines;
         size_t ok_count = 0, n = 0;
         for (const SenderKey& key : senders) {
@@ -390,18 +389,17 @@ bool MailRunner::start_unsubscribe(std::vector<SenderKey> senders, std::filesyst
         if (cancel_)
             lines.push_back({ false, L"Interrotta: le altre disiscrizioni non sono state inviate." });
         const std::wstring summary = std::format(L"{} disiscrizioni fatte su {}", ok_count, attempted);
-        write_history(history_file, L"Posta: disiscrizione", summary, lines);
         set_result(L"Disiscrizione: " + summary, std::move(lines));
         finish();
     });
     return true;
 }
 
-bool MailRunner::start_trash(std::vector<SenderKey> senders, std::filesystem::path history_file)
+bool MailRunner::start_trash(std::vector<SenderKey> senders)
 {
     if (senders.empty() || !begin(false))
         return false;
-    worker_ = std::jthread([this, senders = std::move(senders), history_file = std::move(history_file)](std::stop_token) {
+    worker_ = std::jthread([this, senders = std::move(senders)](std::stop_token) {
         std::vector<MailResultLine> lines;
         size_t total = 0;
         std::set<std::string> accounts;
@@ -455,14 +453,14 @@ bool MailRunner::start_trash(std::vector<SenderKey> senders, std::filesystem::pa
         if (cancel_)
             lines.push_back({ false, L"Interrotto." });
         const std::wstring summary = std::format(L"{} mail nel Cestino di Gmail (recuperabili per 30 giorni)", fmt::number(total));
-        write_history(history_file, L"Posta: nel cestino", summary, lines);
+        log::info(L"Posta: " + summary);
         set_result(summary, std::move(lines));
         finish();
     });
     return true;
 }
 
-bool MailRunner::disconnect(const std::string& account, const std::filesystem::path& history_file)
+bool MailRunner::disconnect(const std::string& account)
 {
     if (busy())
         return false;
@@ -472,7 +470,6 @@ bool MailRunner::disconnect(const std::string& account, const std::filesystem::p
     std::vector<MailResultLine> lines;
     lines.push_back({ removed, removed ? L"La password per le app è stata cancellata dal PC." : L"Non riesco a cancellarla: " + error });
     lines.push_back({ true, L"Revocala anche su myaccount.google.com/apppasswords, così non vale più da nessuna parte." });
-    write_history(history_file, L"Posta: casella scollegata", w(account), lines);
     update([&](MailState& st) {
         st.analyses.erase(account);
         for (auto it = st.done.begin(); it != st.done.end();)
@@ -481,26 +478,6 @@ bool MailRunner::disconnect(const std::string& account, const std::filesystem::p
     reload();
     set_result(L"Casella scollegata: " + w(account), std::move(lines));
     return removed;
-}
-
-void MailRunner::write_history(const std::filesystem::path& file, const std::wstring& title, const std::wstring& summary,
-                               const std::vector<MailResultLine>& lines)
-{
-    if (file.empty())
-        return;
-    HistoryEntry e;
-    e.time = fmt::now_utc_ticks();
-    e.section = L"posta";
-    e.title = title;
-    e.summary = summary;
-    for (const auto& l : lines)
-        e.items.push_back({ l.text, {}, 0, l.ok });
-    std::wstring error, note;
-    if (!append_history(file, e, &error, &note))
-        log::error(L"Non riesco a scrivere la cronologia: " + error);
-    if (!note.empty())
-        log::warning(L"Cronologia: " + note);
-    ++history_changes_;
 }
 
 } // namespace md::ui

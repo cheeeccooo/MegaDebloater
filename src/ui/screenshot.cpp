@@ -4,6 +4,9 @@
 #include "ui/analysis_runner.h"
 #include "ui/cleanup_runner.h"
 #include "ui/mail_runner.h"
+#include "ui/tweak_runner.h"
+#include "platform/startup.h"
+#include "platform/system_ops.h"
 #include "core/format.h"
 
 #include <map>
@@ -218,7 +221,18 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
     CleanupRunner cleanup_runner(CleanupPaths::from_system());
     cleanup_runner.set_scan(std::move(cleanup));
     MailRunner mail_runner(info.data_dir);  // empty: the first Posta capture shows the guide
-    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner);
+    TweakRunner tweak_runner(info.data_dir / L"ripristino");  // nothing is applied here: no file is written
+    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner, tweak_runner);
+    {
+        // The real state of the catalog, read here (read-only), so the captures show it.
+        SystemBackend backend;
+        auto states = std::make_shared<TweakStates>();
+        for (const auto& item : shell.tweak_items_all())
+            states->items[item.id] = tweaks::read_state(backend, item.steps);
+        states->startup = read_startup_entries();
+        states->read_at = fmt::now_utc_ticks();
+        tweak_runner.set_states(std::move(states));
+    }
     shell.expand_examples();
     const ImVec4 bg = color::kBackground;
     const float clear[4] = { bg.x, bg.y, bg.z, 1.0f };
@@ -243,12 +257,27 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         apply_theme(scale);
         mail_runner.set_state({});
         // Every page, then the Posta again with fictitious results.
-        for (int i = 0; i <= kSectionCount && result.error.empty(); ++i) {
+        shell.set_debloat_tab(0);
+        for (int i = 0; i <= kSectionCount + 3 && result.error.empty(); ++i) {
             const bool mail_demo = i == kSectionCount;
-            const auto section = mail_demo ? Section::Mail : static_cast<Section>(i);
+            const bool dialog = i == kSectionCount + 2;
+            const bool outside = i == kSectionCount + 3;  // values changed outside the app: switches locked
+            const bool catalog = i == kSectionCount + 1 || dialog || outside;
+            const auto section = mail_demo ? Section::Mail : catalog ? Section::Debloat : static_cast<Section>(i);
             if (mail_demo) {
                 mail_runner.set_state(demo_mail_state());
                 shell.expand("mail:casella1@example.com|offerte@negozio.example.com");
+            }
+            if (catalog) {
+                shell.set_debloat_tab(1);
+                shell.expand("tw:start:start.recommendations");
+            }
+            if (dialog)
+                shell.show_tweak_preview_example();
+            if (outside) {
+                shell.set_debloat_tab(3);
+                shell.expand("tw:telemetry:telemetry.minimum");
+                tweak_runner.set_outside_changes({ L"Telemetria al minimo consentito", L"Avvio: Microsoft Edge" });
             }
             shell.select(section);
             for (int frame = 0; frame < kFramesPerPage; ++frame) {
@@ -265,12 +294,16 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
                 ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
             }
             const std::filesystem::path file =
-                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : L"");
+                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : dialog ? L"-conferma" : outside ? L"-cambiato-fuori" : catalog ? L"-catalogo" : L"");
             if (FAILED(hr = capture(context.get(), target, file))) {
                 result.error = L"Impossibile salvare " + file.wstring() + L" (" + hr_text(hr) + L").";
                 break;
             }
             result.files.push_back(file);
+            if (dialog)
+                shell.close_tweak_dialog();
+            if (outside)
+                tweak_runner.set_outside_changes({});
         }
         if (!result.error.empty())
             break;

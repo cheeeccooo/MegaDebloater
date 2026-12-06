@@ -4,6 +4,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -41,6 +42,11 @@ struct WmiResult {
 // The calling thread must have initialized COM; CoInitializeSecurity must have run in the process.
 // Connections are cached per thread and namespace.
 WmiResult wmi_query(const std::wstring& name_space, const std::wstring& wql);
+
+// Calls a static method with string arguments, e.g. SystemRestore.Enable(Drive = "C:\\") in root\default.
+// `return_value` receives the method's ReturnValue (0 = success for most classes).
+long wmi_call_static(const std::wstring& name_space, const std::wstring& class_name, const std::wstring& method,
+                     const std::vector<std::pair<std::wstring, std::wstring>>& string_args, long* return_value);
 
 // Releases this thread's cached WMI connections. Call before CoUninitialize on the same thread.
 void wmi_release_thread_cache();

@@ -12,7 +12,12 @@
           "Senza la verifica in 2 passaggi Google non permette le password per le app.",
           "Se la pagina dice che è già attiva, passa al punto 2."
         ],
-        "links": [ { "label": "Apri la pagina", "url": "https://myaccount.google.com/signinoptions/twosv" } ]
+        "links": [
+          {
+            "label": "Apri la pagina",
+            "url": "https://myaccount.google.com/signinoptions/twosv"
+          }
+        ]
       },
       {
         "id": "app-password",
@@ -22,7 +27,12 @@
           "Accedi con la casella da collegare. Come nome dell'app scrivi MegaDebloater e premi «Crea».",
           "Google mostra un codice di 16 lettere: copialo, perché non lo mostra più. Gli spazi non contano."
         ],
-        "links": [ { "label": "Apri la pagina", "url": "https://myaccount.google.com/apppasswords" } ]
+        "links": [
+          {
+            "label": "Apri la pagina",
+            "url": "https://myaccount.google.com/apppasswords"
+          }
+        ]
       },
       {
         "id": "connect",
@@ -32,6 +42,1867 @@
           "L'app prova subito l'accesso e, se va, salva il codice cifrato: solo il tuo account Windows su questo PC lo può leggere."
         ],
         "links": []
+      }
+    ]
+  },
+  "tweaks": {
+    "tabs": [
+      {
+        "id": "start",
+        "title": "Start e barra"
+      },
+      {
+        "id": "explorer",
+        "title": "Esplora file"
+      },
+      {
+        "id": "privacy",
+        "title": "Privacy e telemetria"
+      },
+      {
+        "id": "ai",
+        "title": "IA"
+      },
+      {
+        "id": "gaming",
+        "title": "Gaming e input"
+      },
+      {
+        "id": "system",
+        "title": "Sistema e aggiornamenti"
+      }
+    ],
+    "groups": [
+      {
+        "id": "start",
+        "tab": "start",
+        "title": "Start e barra delle applicazioni"
+      },
+      {
+        "id": "lockscreen",
+        "tab": "start",
+        "title": "Schermata di blocco"
+      },
+      {
+        "id": "privacy",
+        "tab": "privacy",
+        "title": "Privacy e pubblicità"
+      },
+      {
+        "id": "telemetry",
+        "tab": "privacy",
+        "title": "Telemetria"
+      },
+      {
+        "id": "explorer",
+        "tab": "explorer",
+        "title": "Esplora file"
+      },
+      {
+        "id": "ai",
+        "tab": "ai",
+        "title": "Recall e IA",
+        "note": "Valgono solo dove Windows ha queste funzioni (Windows 11 24H2 e successivi)."
+      },
+      {
+        "id": "gaming",
+        "tab": "gaming",
+        "title": "Giochi"
+      },
+      {
+        "id": "input",
+        "tab": "gaming",
+        "title": "Mouse e tastiera"
+      },
+      {
+        "id": "system",
+        "tab": "system",
+        "title": "Sistema e aggiornamenti"
+      }
+    ],
+    "items": [
+      {
+        "id": "start.recommendations",
+        "group": "start",
+        "title": "Start senza consigli",
+        "explanation": "Toglie da Start i consigli di suggerimenti, collegamenti e nuove app.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "minBuild": 22621,
+        "settings": {
+          "link": "ms-settings:personalization-start",
+          "path": "Impostazioni › Personalizzazione › Start › «Mostra consigli per suggerimenti, collegamenti, nuove app e altro»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_IrisRecommendations",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_IrisRecommendations",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "start.account-notifications",
+        "group": "start",
+        "title": "Start senza avvisi dell'account",
+        "explanation": "Toglie dal menu dell'account in Start gli inviti a usare OneDrive, Microsoft 365 e il backup.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "minBuild": 22621,
+        "settings": {
+          "link": "ms-settings:personalization-start",
+          "path": "Impostazioni › Personalizzazione › Start › «Mostra notifiche relative all'account»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_AccountNotifications",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_AccountNotifications",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "start.recent-files",
+        "group": "start",
+        "title": "Start senza file recenti",
+        "explanation": "Start non mostra più i file aperti di recente. Spariscono anche dagli elenchi delle icone sulla barra.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "ms-settings:personalization-start",
+          "path": "Impostazioni › Personalizzazione › Start › «Mostra i file consigliati in Start, i file recenti in Esplora file e gli elementi negli elenchi di collegamenti»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_TrackDocs",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_TrackDocs",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "search.web",
+        "group": "start",
+        "title": "Ricerca senza Bing",
+        "explanation": "La ricerca di Start cerca solo sul PC: niente risultati web di Bing né suggerimenti di ricerca.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+            "name": "DisableSearchBoxSuggestions",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+            "name": "DisableSearchBoxSuggestions",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.widgets",
+        "group": "start",
+        "title": "Niente Widget",
+        "explanation": "Toglie i Widget (meteo e notizie) dalla barra e li disattiva. È un criterio di Windows: in Impostazioni l'interruttore «Widget» sparisce o compare «gestito dall'organizzazione». L'interruttore di Impostazioni (TaskbarDa) è protetto da Windows e nessun programma può cambiarlo: il criterio lo sostituisce.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "ms-settings:taskbar",
+          "path": "Impostazioni › Personalizzazione › Barra delle applicazioni › Elementi della barra › «Widget» (con il criterio attivo l'interruttore sparisce)"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+            "name": "AllowNewsAndInterests",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+            "name": "AllowNewsAndInterests",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.copilot",
+        "group": "start",
+        "title": "Niente pulsante Copilot sulla barra",
+        "explanation": "Toglie il pulsante Copilot dalla barra delle applicazioni, dove c'è. L'app Copilot si toglie a parte, con le app preinstallate.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "ms-settings:taskbar",
+          "path": "Impostazioni › Personalizzazione › Barra delle applicazioni › Elementi della barra › «Copilot», se c'è in questa versione"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "ShowCopilotButton",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "ShowCopilotButton",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.taskview",
+        "group": "start",
+        "title": "Niente pulsante Visualizzazione attività",
+        "explanation": "Toglie il pulsante dei desktop virtuali dalla barra. Win+Tab continua a funzionare.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "ms-settings:taskbar",
+          "path": "Impostazioni › Personalizzazione › Barra delle applicazioni › Elementi della barra › «Visualizzazione attività»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "ShowTaskViewButton",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "ShowTaskViewButton",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.search-icon",
+        "group": "start",
+        "title": "Ricerca sulla barra solo come icona",
+        "explanation": "Al posto della casella di ricerca resta un'icona piccola: più spazio per le app.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "ms-settings:taskbar",
+          "path": "Impostazioni › Personalizzazione › Barra delle applicazioni › Elementi della barra › «Cerca»: «Solo icona di ricerca»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+            "name": "SearchboxTaskbarMode",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+            "name": "SearchboxTaskbarMode",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.left",
+        "group": "start",
+        "title": "Barra allineata a sinistra",
+        "explanation": "Start e le icone tornano a sinistra, come in Windows 10.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "ms-settings:taskbar",
+          "path": "Impostazioni › Personalizzazione › Barra delle applicazioni › Comportamenti della barra delle applicazioni › «Allineamento»: A sinistra"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "TaskbarAl",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "TaskbarAl",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.end-task",
+        "group": "start",
+        "title": "«Termina attività» sulla barra",
+        "explanation": "Aggiunge «Termina attività» al menu delle icone sulla barra: chiude un programma bloccato senza aprire Gestione attività.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "minBuild": 22631,
+        "settings": {
+          "link": "ms-settings:developers",
+          "path": "Impostazioni › Sistema › Avanzate › «Termina attività»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+            "name": "TaskbarEndTask",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+            "name": "TaskbarEndTask",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "lock.tips",
+        "group": "lockscreen",
+        "title": "Schermata di blocco senza curiosità e consigli",
+        "explanation": "Toglie dalla schermata di blocco le curiosità, i consigli e i suggerimenti di Microsoft.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:lockscreen",
+          "path": "Impostazioni › Personalizzazione › Schermata di blocco › «Ottieni curiosità, suggerimenti, consigli e altro nella schermata di blocco»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "RotatingLockScreenOverlayEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338387Enabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "RotatingLockScreenOverlayEnabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338387Enabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "lock.widgets",
+        "group": "lockscreen",
+        "title": "Schermata di blocco senza notizie e meteo",
+        "explanation": "Toglie dalla schermata di blocco i riquadri di notizie, meteo e mercati: spegne «Widget» nella schermata di blocco in Impostazioni e aggiunge il criterio di Windows.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "minBuild": 22621,
+        "settings": {
+          "link": "ms-settings:lockscreen",
+          "path": "Impostazioni › Personalizzazione › Schermata di blocco › «Widget» della schermata di blocco"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+            "name": "DisableWidgetsOnLockScreen",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Lock Screen",
+            "name": "LockScreenWidgetsEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+            "name": "DisableWidgetsOnLockScreen",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Lock Screen",
+            "name": "LockScreenWidgetsEnabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.advertising-id",
+        "group": "privacy",
+        "title": "Niente ID pubblicità",
+        "explanation": "Le app non ricevono più l'identificativo che serve a mostrarti pubblicità personalizzata.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-general",
+          "path": "Impostazioni › Privacy e sicurezza › Consigli e offerte (nelle versioni meno recenti «Generale») › «Consenti alle app di mostrarmi annunci personalizzati usando il mio ID annunci»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\AdvertisingInfo",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+            "name": "Enabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\AdvertisingInfo",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+            "name": "Enabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.language-list",
+        "group": "privacy",
+        "title": "Siti senza l'elenco delle tue lingue",
+        "explanation": "I siti non ricevono da Windows l'elenco delle lingue che usi.",
+        "risk": "low",
+        "impact": 0,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-general",
+          "path": "Impostazioni › Privacy e sicurezza › Consigli e offerte (nelle versioni meno recenti «Generale») › «Consenti ai siti web di mostrare contenuti pertinenti a livello locale accedendo al mio elenco di lingue»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\International\\User Profile",
+            "name": "HttpAcceptLanguageOptOut",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\International\\User Profile",
+            "name": "HttpAcceptLanguageOptOut",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "privacy.app-launches",
+        "group": "privacy",
+        "title": "Niente registro delle app che avvii",
+        "explanation": "Windows smette di tenere traccia delle app che apri per ordinare Start e la ricerca. In Start sparisce l'elenco «Più usate».",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-general",
+          "path": "Impostazioni › Privacy e sicurezza › Consigli e offerte (nelle versioni meno recenti «Generale») › «Consenti a Windows di migliorare Start e i risultati della ricerca tenendo traccia degli avvii delle app»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_TrackProgs",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Start_TrackProgs",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "privacy.settings-suggestions",
+        "group": "privacy",
+        "title": "Impostazioni senza contenuti suggeriti",
+        "explanation": "Toglie dall'app Impostazioni i suggerimenti e le promozioni di Microsoft.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-general",
+          "path": "Impostazioni › Privacy e sicurezza › Consigli e offerte (nelle versioni meno recenti «Generale») › «Mostra contenuti suggeriti nell'app Impostazioni»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338393Enabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-353694Enabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-353696Enabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338393Enabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-353694Enabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-353696Enabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.settings-notifications",
+        "group": "privacy",
+        "title": "Impostazioni senza notifiche dell'account",
+        "explanation": "L'app Impostazioni smette di mostrare in cima avvisi e proposte sull'account Microsoft (backup, OneDrive, Microsoft 365).",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-general",
+          "path": "Impostazioni › Privacy e sicurezza › Consigli e offerte (nelle versioni meno recenti «Generale») › «Mostra notifiche nell'app Impostazioni»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications",
+            "name": "EnableAccountNotifications",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications",
+            "name": "EnableAccountNotifications",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "privacy.personalized-offers",
+        "group": "privacy",
+        "title": "Niente offerte personalizzate",
+        "explanation": "Microsoft non usa i dati di diagnostica per suggerimenti, consigli e offerte su misura. Fino a Windows 11 24H2 la stessa scelta si chiamava «Esperienze personalizzate».",
+        "risk": "low",
+        "impact": 0,
+        "suggested": true,
+        "advanced": false,
+        "minBuild": 26200,
+        "settings": {
+          "link": "ms-settings:privacy-general",
+          "path": "Impostazioni › Privacy e sicurezza › Consigli e offerte › «Offerte personalizzate»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\PersonalizedOffersEnabled",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 0,
+            "alsoMatches": [
+              2,
+              "absent"
+            ]
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+            "name": "PersonalizedOffersEnabled",
+            "kind": "DWord",
+            "value": 0,
+            "alsoMatches": [
+              2,
+              "absent"
+            ]
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\PersonalizedOffersEnabled",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+            "name": "PersonalizedOffersEnabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.tailored",
+        "group": "privacy",
+        "title": "Niente esperienze personalizzate",
+        "explanation": "Microsoft non usa i dati di diagnostica per suggerimenti, consigli e offerte su misura. Da Windows 11 25H2 la stessa scelta si chiama «Offerte personalizzate».",
+        "risk": "low",
+        "impact": 0,
+        "suggested": true,
+        "advanced": false,
+        "maxBuild": 26199,
+        "settings": {
+          "link": "ms-settings:privacy-feedback",
+          "path": "Impostazioni › Privacy e sicurezza › Diagnostica e feedback › Esperienze personalizzate"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+            "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+            "kind": "DWord",
+            "value": 0,
+            "alsoMatches": [
+              2
+            ]
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+            "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.tips",
+        "group": "privacy",
+        "title": "Niente consigli mentre usi Windows",
+        "explanation": "Windows smette di mostrare notifiche con trucchi e suggerimenti.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:notifications",
+          "path": "Impostazioni › Sistema › Notifiche › Impostazioni aggiuntive › «Ottieni suggerimenti e consigli quando uso Windows»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338389Enabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SoftLandingEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338389Enabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SoftLandingEnabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.after-updates",
+        "group": "privacy",
+        "title": "Niente proposte dopo gli aggiornamenti",
+        "explanation": "Dopo gli aggiornamenti grandi Windows non mostra più le schermate «Completa la configurazione» e «Benvenuto».",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:notifications",
+          "path": "Impostazioni › Sistema › Notifiche › Impostazioni aggiuntive › «Mostra l'esperienza di benvenuto di Windows…» e «Suggerisci modi per completare la configurazione del dispositivo…»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+            "name": "ScoobeSystemSettingEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-310093Enabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+            "name": "ScoobeSystemSettingEnabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-310093Enabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.suggested-apps",
+        "group": "privacy",
+        "title": "Niente app suggerite installate da sole",
+        "explanation": "Windows non installa più da solo app e giochi suggeriti e non li propone in Start.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SilentInstalledAppsEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SystemPaneSuggestionsEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338388Enabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "PreInstalledAppsEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "OemPreInstalledAppsEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SilentInstalledAppsEnabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SystemPaneSuggestionsEnabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "SubscribedContent-338388Enabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "PreInstalledAppsEnabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+            "name": "OemPreInstalledAppsEnabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "privacy.activity-history",
+        "group": "privacy",
+        "title": "Niente cronologia delle attività",
+        "explanation": "Windows non registra le attività (app, file, pagine) per riprenderle più tardi.",
+        "risk": "low",
+        "impact": 0,
+        "suggested": true,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+            "name": "PublishUserActivities",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+            "name": "PublishUserActivities",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "telemetry.minimum",
+        "group": "telemetry",
+        "title": "Telemetria al minimo consentito",
+        "explanation": "I dati di diagnostica mandati a Microsoft scendono al minimo ammesso dall'edizione (solo quelli obbligatori). Spegne anche «Invia dati di diagnostica facoltativi» in Impostazioni e aggiunge il criterio di Windows, per cui in Impostazioni compare «gestito dall'organizzazione». Su Windows Home il criterio è limitato.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-feedback",
+          "path": "Impostazioni › Privacy e sicurezza › Diagnostica e feedback › Dati di diagnostica › «Invia dati di diagnostica facoltativi»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+            "name": "AllowTelemetry",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\AllowTelemetry",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+            "name": "AllowTelemetry",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+            "name": "MaxTelemetryAllowed",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+            "name": "AllowTelemetry",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\AllowTelemetry",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 3
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+            "name": "AllowTelemetry",
+            "kind": "DWord",
+            "value": 3
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+            "name": "MaxTelemetryAllowed",
+            "kind": "DWord",
+            "value": 3
+          }
+        ]
+      },
+      {
+        "id": "telemetry.inking",
+        "group": "telemetry",
+        "title": "Niente dati su penna e digitazione",
+        "explanation": "Windows non manda a Microsoft dati su come scrivi con la tastiera e con la penna per migliorare il riconoscimento.",
+        "risk": "low",
+        "impact": 0,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-feedback",
+          "path": "Impostazioni › Privacy e sicurezza › Diagnostica e feedback › «Migliora l'input penna e la digitazione»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\ImproveInkingAndTyping",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 0,
+            "alsoMatches": [
+              "absent"
+            ]
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Input\\TIPC",
+            "name": "Enabled",
+            "kind": "DWord",
+            "value": 0,
+            "alsoMatches": [
+              "absent"
+            ]
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\CPSS\\Store\\ImproveInkingAndTyping",
+            "name": "Value",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Input\\TIPC",
+            "name": "Enabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "telemetry.feedback",
+        "group": "telemetry",
+        "title": "Niente richieste di feedback",
+        "explanation": "Windows non chiede più di dare un voto o un parere: «Frequenza del feedback» su «Mai» in Impostazioni, più il criterio che spegne anche le notifiche dell'Hub di Feedback.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-feedback",
+          "path": "Impostazioni › Privacy e sicurezza › Diagnostica e feedback › Feedback › «Frequenza del feedback»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+            "name": "DoNotShowFeedbackNotifications",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Siuf\\Rules",
+            "name": "NumberOfSIUFInPeriod",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+            "name": "DoNotShowFeedbackNotifications",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Siuf\\Rules",
+            "name": "NumberOfSIUFInPeriod",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "explorer.extensions",
+        "group": "explorer",
+        "title": "Mostra le estensioni dei file",
+        "explanation": "Esplora file mostra «foto.jpg» invece di «foto»: si capisce subito che tipo di file è (e si riconosce un «fattura.pdf.exe»).",
+        "risk": "low",
+        "impact": 2,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "folder-options:view",
+          "path": "Esplora file › … › Opzioni › Visualizzazione › «Nascondi le estensioni per i tipi di file conosciuti»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "HideFileExt",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "HideFileExt",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "explorer.this-pc",
+        "group": "explorer",
+        "title": "Esplora file si apre su «Questo PC»",
+        "explanation": "Esplora file si apre sui dischi invece che su Home con i file recenti.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "folder-options:general",
+          "path": "Esplora file › … › Opzioni › Generale › «Apri Esplora file in»: Questo PC"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "LaunchTo",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "LaunchTo",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "explorer.sync-ads",
+        "group": "explorer",
+        "title": "Esplora file senza pubblicità",
+        "explanation": "Toglie da Esplora file gli avvisi che promuovono OneDrive e Microsoft 365.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "folder-options:view",
+          "path": "Esplora file › … › Opzioni › Visualizzazione › «Mostra notifiche del provider di sincronizzazione»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "ShowSyncProviderNotifications",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "ShowSyncProviderNotifications",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "explorer.hidden-files",
+        "group": "explorer",
+        "title": "Mostra i file nascosti",
+        "explanation": "Esplora file mostra anche i file e le cartelle nascosti (come AppData). I file protetti di Windows restano nascosti.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "settings": {
+          "link": "folder-options:view",
+          "path": "Esplora file › … › Opzioni › Visualizzazione › «Visualizza cartelle, file e unità nascosti»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Hidden",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "Hidden",
+            "kind": "DWord",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "explorer.classic-menu",
+        "group": "explorer",
+        "title": "Menu del tasto destro completo",
+        "explanation": "Il tasto destro apre subito il menu completo, senza passare da «Mostra altre opzioni».",
+        "risk": "low",
+        "impact": 3,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+            "name": "",
+            "kind": "String",
+            "value": ""
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+            "name": "",
+            "deleteValue": true
+          },
+          {
+            "type": "registry-key",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+            "present": false
+          },
+          {
+            "type": "registry-key",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}",
+            "present": false
+          }
+        ]
+      },
+      {
+        "id": "ai.recall",
+        "group": "ai",
+        "title": "Niente Recall",
+        "explanation": "Windows non salva istantanee dello schermo per Recall. Vale solo sui PC Copilot+ che lo hanno.",
+        "risk": "low",
+        "impact": 3,
+        "suggested": true,
+        "advanced": false,
+        "restart": "logoff",
+        "minBuild": 26100,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+            "name": "DisableAIDataAnalysis",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+            "name": "DisableAIDataAnalysis",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+            "name": "DisableAIDataAnalysis",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+            "name": "DisableAIDataAnalysis",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "ai.click-to-do",
+        "group": "ai",
+        "title": "Niente Click to Do",
+        "explanation": "Disattiva Click to Do, che analizza con l'IA quello che c'è sullo schermo. Vale solo sui PC che lo hanno.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "restart": "logoff",
+        "minBuild": 26100,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+            "name": "DisableClickToDo",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+            "name": "DisableClickToDo",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "gaming.capture",
+        "group": "gaming",
+        "title": "Niente registrazione dei giochi (Game DVR)",
+        "explanation": "Spegne la registrazione in background dei giochi. Serve anche dopo aver tolto la Xbox Game Bar: altrimenti Win+G o il tasto del controller mostrano il popup «ms-gamingoverlay».",
+        "risk": "low",
+        "impact": 2,
+        "suggested": false,
+        "advanced": false,
+        "restart": "logoff",
+        "settings": {
+          "link": "ms-settings:gaming-gamedvr",
+          "path": "Impostazioni › Giochi › Acquisizioni"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "System\\GameConfigStore",
+            "name": "GameDVR_Enabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+            "name": "AppCaptureEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "System\\GameConfigStore",
+            "name": "GameDVR_Enabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+            "name": "AppCaptureEnabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "input.mouse-acceleration",
+        "group": "input",
+        "title": "Mouse senza accelerazione",
+        "explanation": "Spegne «Migliora precisione puntatore»: il puntatore si muove sempre in proporzione alla mano. Utile nei giochi.",
+        "risk": "low",
+        "impact": 2,
+        "suggested": false,
+        "advanced": false,
+        "restart": "logoff",
+        "settings": {
+          "link": "mouse:pointer",
+          "path": "Pannello di controllo › Mouse › Opzioni puntatore › «Aumenta precisione puntatore»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Mouse",
+            "name": "MouseSpeed",
+            "kind": "String",
+            "value": "0"
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Mouse",
+            "name": "MouseThreshold1",
+            "kind": "String",
+            "value": "0"
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Mouse",
+            "name": "MouseThreshold2",
+            "kind": "String",
+            "value": "0"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Mouse",
+            "name": "MouseSpeed",
+            "kind": "String",
+            "value": "1"
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Mouse",
+            "name": "MouseThreshold1",
+            "kind": "String",
+            "value": "6"
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Mouse",
+            "name": "MouseThreshold2",
+            "kind": "String",
+            "value": "10"
+          }
+        ]
+      },
+      {
+        "id": "input.sticky-keys",
+        "group": "input",
+        "title": "Niente richiesta dei Tasti permanenti",
+        "explanation": "Premere cinque volte Maiusc non apre più la finestra dei Tasti permanenti (capita spesso nei giochi).",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "logoff",
+        "settings": {
+          "link": "ms-settings:easeofaccess-keyboard",
+          "path": "Impostazioni › Accessibilità › Tastiera › Tasti permanenti › «Scelta rapida da tastiera per Tasti permanenti»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Accessibility\\StickyKeys",
+            "name": "Flags",
+            "kind": "String",
+            "value": "506"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Control Panel\\Accessibility\\StickyKeys",
+            "name": "Flags",
+            "kind": "String",
+            "value": "510"
+          }
+        ]
+      },
+      {
+        "id": "adv.hibernation",
+        "group": "system",
+        "title": "Disattiva ibernazione e Avvio rapido",
+        "explanation": "Cancella hiberfil.sys e spegne ibernazione e Avvio rapido.",
+        "risk": "high",
+        "impact": 3,
+        "suggested": false,
+        "advanced": true,
+        "settings": {
+          "link": "power-options:buttons",
+          "path": "Pannello di controllo › Opzioni risparmio energia › Specifica comportamento pulsanti di alimentazione › «Attiva avvio rapido» e «Ibernazione» (il file di ibernazione si toglie solo con powercfg)"
+        },
+        "operations": [
+          {
+            "type": "hibernation",
+            "state": "off"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "hibernation",
+            "state": "on"
+          }
+        ],
+        "effect": "Libera sul disco circa il 40% della RAM (hiberfil.sys); gli spegnimenti diventano «veri».",
+        "drawback": "Niente ibernazione; l'avvio da spento è un po' più lento. Sui portatili si perde l'ibernazione a batteria scarica.",
+        "undo": "«Annulla le modifiche» la riattiva (powercfg /h on)."
+      },
+      {
+        "id": "adv.reserved-storage",
+        "group": "system",
+        "title": "Disattiva lo spazio riservato",
+        "explanation": "Windows smette di tenere da parte spazio per aggiornamenti e file temporanei.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "operations": [
+          {
+            "type": "reserved-storage",
+            "state": "off"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "reserved-storage",
+            "state": "on"
+          }
+        ],
+        "effect": "Libera circa 7 GB.",
+        "drawback": "Con il disco quasi pieno gli aggiornamenti possono non riuscire: sconsigliato sotto i 50 GB liberi.",
+        "undo": "«Annulla le modifiche» lo riattiva (DISM /Set-ReservedStorageState /State:Enabled)."
+      },
+      {
+        "id": "adv.hvci",
+        "group": "gaming",
+        "title": "Disattiva Integrità della memoria",
+        "explanation": "Spegne Integrità della memoria (HVCI) di Sicurezza di Windows.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "restart": "reboot",
+        "settings": {
+          "link": "windowsdefender://coreisolation",
+          "path": "Sicurezza di Windows › Sicurezza dispositivi › Isolamento core › «Integrità della memoria»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+            "name": "Enabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+            "name": "Enabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "effect": "Qualche percento di FPS in più in alcuni giochi.",
+        "drawback": "Meno protezione contro i driver malevoli. Alcuni anti-cheat la richiedono accesa.",
+        "undo": "«Annulla le modifiche» la riaccende; serve un riavvio."
+      },
+      {
+        "id": "adv.wu-drivers",
+        "group": "system",
+        "title": "Escludi i driver da Windows Update",
+        "explanation": "Windows Update non installa più driver: restano quelli che metti tu.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "ExcludeWUDriversInQualityUpdate",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "ExcludeWUDriversInQualityUpdate",
+            "deleteValue": true
+          }
+        ],
+        "effect": "Windows Update non sostituisce più i driver installati a mano (per esempio quello della scheda video).",
+        "drawback": "I driver vanno aggiornati a mano. Gli aggiornamenti di sicurezza continuano.",
+        "undo": "«Annulla le modifiche» elimina il criterio."
+      },
+      {
+        "id": "adv.lock-version",
+        "group": "system",
+        "title": "Blocca la versione di Windows",
+        "explanation": "Windows resta sulla versione in uso (per esempio 25H2) finché non lo sblocchi.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "TargetReleaseVersion",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "ProductVersion",
+            "kind": "String",
+            "value": "Windows 11"
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "TargetReleaseVersionInfo",
+            "kind": "String",
+            "value": "%DisplayVersion%"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "TargetReleaseVersion",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "ProductVersion",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "TargetReleaseVersionInfo",
+            "deleteValue": true
+          }
+        ],
+        "effect": "Niente aggiornamenti di funzionalità a sorpresa; gli aggiornamenti di sicurezza continuano.",
+        "drawback": "Le funzioni nuove arrivano solo sbloccando. Quando la versione esce dal supporto va sbloccata.",
+        "undo": "«Annulla le modifiche» elimina i tre valori."
+      },
+      {
+        "id": "adv.diagtrack",
+        "group": "telemetry",
+        "title": "Disattiva il servizio DiagTrack",
+        "explanation": "Ferma e disattiva il servizio «Esperienze utente connesse e telemetria».",
+        "risk": "high",
+        "impact": 1,
+        "suggested": false,
+        "advanced": true,
+        "settings": {
+          "link": "services",
+          "path": "Servizi › «Esperienze utente connesse e telemetria»"
+        },
+        "operations": [
+          {
+            "type": "service",
+            "name": "DiagTrack",
+            "startType": "disabled"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "service",
+            "name": "DiagTrack",
+            "startType": "auto"
+          }
+        ],
+        "effect": "Telemetria minima anche dal lato del servizio.",
+        "drawback": "L'Hub di Feedback e alcune diagnostiche non funzionano.",
+        "undo": "«Annulla le modifiche» rimette il tipo di avvio di prima e lo riavvia."
       }
     ]
   }

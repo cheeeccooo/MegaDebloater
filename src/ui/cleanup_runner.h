@@ -13,7 +13,7 @@
 namespace md::ui {
 
 // Runs the Pulizia on a worker thread: the read-only size calculation, and the cleaning the user
-// confirmed. After each cleaning the result goes into history.json and the sizes are calculated again.
+// confirmed. After each cleaning the result is logged and the sizes are calculated again.
 class CleanupRunner {
 public:
     explicit CleanupRunner(CleanupPaths paths);
@@ -24,8 +24,8 @@ public:
     // Read-only. Returns false if something is already running.
     bool start_scan(std::vector<std::filesystem::path> excluded);
     // Cleans these categories of the current scan. Returns false if something is already running.
-    bool start_clean(std::vector<std::wstring> ids, std::vector<std::filesystem::path> excluded, std::filesystem::path history_file);
-    bool start_empty_recycle_bin(std::vector<std::filesystem::path> excluded, std::filesystem::path history_file);
+    bool start_clean(std::vector<std::wstring> ids, std::vector<std::filesystem::path> excluded);
+    bool start_empty_recycle_bin(std::vector<std::filesystem::path> excluded);
     // Stops at the next file (a running command such as DISM is never killed).
     void cancel() { cancel_ = true; }
     bool cancel_requested() const { return cancel_.load(); }
@@ -37,7 +37,7 @@ public:
     std::shared_ptr<const CleanupRun> last_run() const;
     // Incremented at every publication (scan or run).
     unsigned generation() const { return generation_.load(); }
-    // Incremented when a cleaning ends: the shell reloads the history and refreshes the analysis.
+    // Incremented when a cleaning ends: the shell shows the result and refreshes the analysis.
     unsigned runs_finished() const { return runs_finished_.load(); }
 
     // For --screenshot: a scan computed elsewhere, synchronously.
@@ -46,7 +46,7 @@ public:
 private:
     bool begin(bool cleaning);
     void scan_now(const std::vector<std::filesystem::path>& excluded);
-    void finish_run(CleanupRun run, const HistoryEntry& entry, const std::filesystem::path& history_file);
+    void finish_run(CleanupRun run);
     void set_progress(const std::wstring& text);
     void publish();
 

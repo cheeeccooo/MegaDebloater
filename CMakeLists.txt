@@ -59,7 +59,6 @@ add_library(md_core STATIC
     src/core/data_dir.cpp
     src/core/format.cpp
     src/core/health.cpp
-    src/core/history.cpp
     src/core/log.cpp
     src/core/mail/analysis.cpp
     src/core/mail/guide.cpp
@@ -68,10 +67,18 @@ add_library(md_core STATIC
     src/core/nvidia.cpp
     src/core/reference.cpp
     src/core/report.cpp
+    src/core/settings_link.cpp
     src/core/settings.cpp
     src/core/snapshot.cpp
     src/core/space.cpp
+    src/core/tweaks/catalog.cpp
+    src/core/tweaks/engine.cpp
+    src/core/tweaks/model.cpp
+    src/core/tweaks/restore_file.cpp
+    src/core/tweaks/setup_actions.cpp
+    src/core/tweaks/startup.cpp
     src/platform/console.cpp
+    src/platform/change_watch.cpp
     src/platform/crypto.cpp
     src/platform/devices.cpp
     src/platform/display.cpp
@@ -83,13 +90,16 @@ add_library(md_core STATIC
     src/platform/power.cpp
     src/platform/process.cpp
     src/platform/registry.cpp
+    src/platform/restore.cpp
     src/platform/services.cpp
+    src/platform/startup.cpp
     src/platform/strings.cpp
     src/platform/system.cpp
+    src/platform/system_ops.cpp
     src/platform/wifi.cpp
     src/platform/wmi.cpp)
 target_include_directories(md_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid)
+target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi)
 
 # ---------------------------------------------------------------- app
 add_executable(MegaDebloater WIN32
@@ -102,12 +112,14 @@ add_executable(MegaDebloater WIN32
     src/ui/main_window.cpp
     src/ui/page_cleanup.cpp
     src/ui/page_health.cpp
-    src/ui/page_history.cpp
     src/ui/page_mail.cpp
     src/ui/page_overview.cpp
     src/ui/page_setup.cpp
+    src/ui/page_debloat.cpp
+    src/ui/page_tweaks.cpp
     src/ui/screenshot.cpp
     src/ui/theme.cpp
+    src/ui/tweak_runner.cpp
     src/ui/widgets.cpp
     res/app.manifest
     ${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc)
@@ -125,7 +137,8 @@ add_executable(MegaDebloater_tests
     tests/test_health.cpp
     tests/test_log.cpp
     tests/test_mail.cpp
-    tests/test_strings.cpp)
+    tests/test_strings.cpp
+    tests/test_tweaks.cpp)
 target_include_directories(MegaDebloater_tests SYSTEM PRIVATE third_party/doctest/include)
 target_link_libraries(MegaDebloater_tests PRIVATE md_core)
 target_compile_definitions(MegaDebloater_tests PRIVATE MD_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

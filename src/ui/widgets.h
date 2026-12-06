@@ -20,7 +20,7 @@ inline constexpr char32_t kAllApps = 0xE71D;
 inline constexpr char32_t kHealth = 0xE95E;
 inline constexpr char32_t kMail = 0xE715;
 inline constexpr char32_t kChecklist = 0xE9D5;
-inline constexpr char32_t kHistory = 0xE81C;
+inline constexpr char32_t kDebloat = 0xE71C;  // Filter
 inline constexpr char32_t kSettings = 0xE713;
 inline constexpr char32_t kInfo = 0xE946;
 inline constexpr char32_t kWarning = 0xE7BA;
@@ -96,5 +96,9 @@ void small_heading(const char* text);
 
 // Small rounded label (small font, tinted background) drawn at `pos` with the draw list; returns its width.
 float draw_badge(ImVec2 pos, const char* text, const ImVec4& color);
+
+// On/off switch, as tall as a frame. Flips *on and returns true when clicked.
+bool toggle_switch(const char* id, bool* on);
+float toggle_switch_width();
 
 } // namespace md::ui
