@@ -52,6 +52,10 @@
         "title": "Start e barra"
       },
       {
+        "id": "apps",
+        "title": "App"
+      },
+      {
         "id": "explorer",
         "title": "Esplora file"
       },
@@ -82,6 +86,28 @@
         "id": "lockscreen",
         "tab": "start",
         "title": "Schermata di blocco"
+      },
+      {
+        "id": "apps.bloat",
+        "tab": "apps",
+        "title": "App preinstallate superflue"
+      },
+      {
+        "id": "apps.xbox",
+        "tab": "apps",
+        "title": "App Xbox e giochi",
+        "note": "Servono a chi usa Game Pass o i giochi del Microsoft Store: senza, quei giochi non partono."
+      },
+      {
+        "id": "apps.useful",
+        "tab": "apps",
+        "title": "App Microsoft utili",
+        "note": "Funzionano bene: toglile solo se usi altri programmi al loro posto."
+      },
+      {
+        "id": "apps.store",
+        "tab": "apps",
+        "title": "Microsoft Store e winget"
       },
       {
         "id": "privacy",
@@ -121,6 +147,1167 @@
       }
     ],
     "items": [
+      {
+        "id": "app.power-automate",
+        "group": "apps.bloat",
+        "title": "Niente Power Automate",
+        "explanation": "Automazioni di Microsoft (Power Automate). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.PowerAutomateDesktop_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.clipchamp",
+        "group": "apps.bloat",
+        "title": "Niente Clipchamp",
+        "explanation": "Editor video online di Microsoft (Clipchamp). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Clipchamp.Clipchamp_yxz26nhyzhsrt",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Clipchamp.Clipchamp_yxz26nhyzhsrt",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.news",
+        "group": "apps.bloat",
+        "title": "Niente Microsoft News",
+        "explanation": "Notizie di Microsoft (Microsoft News / MSN). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.BingNews_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.BingNews_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.weather",
+        "group": "apps.bloat",
+        "title": "Niente Meteo",
+        "explanation": "App Meteo (MSN Weather). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.BingWeather_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.BingWeather_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.solitaire",
+        "group": "apps.bloat",
+        "title": "Niente Solitario",
+        "explanation": "Giochi di carte con pubblicità (Solitaire & Casual Games). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.MicrosoftSolitaireCollection_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.get-help",
+        "group": "apps.bloat",
+        "title": "Niente Assistenza (Get Help)",
+        "explanation": "App per contattare il supporto Microsoft (Get Help). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.GetHelp_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.GetHelp_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.tips",
+        "group": "apps.bloat",
+        "title": "Niente Suggerimenti",
+        "explanation": "App dei suggerimenti per Windows (Tips), dove c'è ancora. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Getstarted_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Getstarted_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.maps",
+        "group": "apps.bloat",
+        "title": "Niente Mappe",
+        "explanation": "App Mappe di Windows, dove c'è ancora. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsMaps_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsMaps_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.todo",
+        "group": "apps.bloat",
+        "title": "Niente Microsoft To Do",
+        "explanation": "Elenchi di cose da fare (Microsoft To Do). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Todos_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Todos_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.family",
+        "group": "apps.bloat",
+        "title": "Niente Microsoft Family",
+        "explanation": "Controllo parentale di Microsoft (Family Safety). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "MicrosoftCorporationII.MicrosoftFamily_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "MicrosoftCorporationII.MicrosoftFamily_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.outlook",
+        "group": "apps.bloat",
+        "title": "Niente Outlook (nuovo)",
+        "explanation": "Il nuovo Outlook per Windows, che prende il posto di Posta e Calendario. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.OutlookForWindows_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.OutlookForWindows_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.teams",
+        "group": "apps.bloat",
+        "title": "Niente Teams (personale)",
+        "explanation": "Microsoft Teams per uso personale. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "MSTeams_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "MSTeams_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.copilot",
+        "group": "apps.bloat",
+        "title": "Niente app Copilot",
+        "explanation": "L'app Copilot (l'assistente IA di Microsoft). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Copilot_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Copilot_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.bing-search",
+        "group": "apps.bloat",
+        "title": "Niente Bing Search",
+        "explanation": "Componente di ricerca Bing. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.BingSearch_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.BingSearch_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.office-hub",
+        "group": "apps.bloat",
+        "title": "Niente Microsoft 365 (Office)",
+        "explanation": "L'app che pubblicizza Microsoft 365 (Office Hub). Non tocca Office se l'hai installato. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.onenote",
+        "group": "apps.bloat",
+        "title": "Niente OneNote preinstallato",
+        "explanation": "La versione di OneNote arrivata con Windows. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Office.OneNote_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Office.OneNote_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.phone-link",
+        "group": "apps.bloat",
+        "title": "Niente Collegamento al telefono",
+        "explanation": "Collega il telefono al PC (Phone Link). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.YourPhone_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.YourPhone_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.dev-home",
+        "group": "apps.bloat",
+        "title": "Niente Dev Home",
+        "explanation": "Pannello per sviluppatori di Microsoft (Dev Home), ormai abbandonato. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Windows.DevHome_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Windows.DevHome_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.movies-tv",
+        "group": "apps.bloat",
+        "title": "Niente Film e TV",
+        "explanation": "App Film e TV, dove c'è ancora. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.ZuneVideo_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.ZuneVideo_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.feedback-hub",
+        "group": "apps.bloat",
+        "title": "Niente Hub di Feedback",
+        "explanation": "App per mandare commenti a Microsoft (Feedback Hub). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.xbox",
+        "group": "apps.xbox",
+        "title": "Niente app Xbox",
+        "explanation": "L'app Xbox (Game Pass, negozio dei giochi). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.GamingApp_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.GamingApp_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.game-bar",
+        "group": "apps.xbox",
+        "title": "Niente Xbox Game Bar",
+        "explanation": "La barra dei giochi di Win+G. Spegne anche la registrazione dei giochi (GameDVR), altrimenti Win+G mostra l'avviso «ms-gamingoverlay». Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe",
+            "state": "absent"
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "System\\GameConfigStore",
+            "name": "GameDVR_Enabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+            "name": "AppCaptureEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe",
+            "state": "present"
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "System\\GameConfigStore",
+            "name": "GameDVR_Enabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+            "name": "AppCaptureEnabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "app.xbox-identity",
+        "group": "apps.xbox",
+        "title": "Niente Xbox Identity Provider",
+        "explanation": "Accesso con l'account Xbox nei giochi. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.XboxIdentityProvider_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.gaming-services",
+        "group": "apps.xbox",
+        "title": "Niente Gaming Services",
+        "explanation": "Servizi per i giochi del Microsoft Store e di Game Pass. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.GamingServices_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.GamingServices_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.xbox-tcui",
+        "group": "apps.xbox",
+        "title": "Niente Xbox TCUI",
+        "explanation": "Finestre Xbox dentro i giochi (amici, inviti). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Xbox.TCUI_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Xbox.TCUI_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.xbox-speech",
+        "group": "apps.xbox",
+        "title": "Niente Xbox Game Speech Window",
+        "explanation": "Trascrizione della chat vocale nei giochi. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.XboxSpeechToTextOverlay_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.XboxSpeechToTextOverlay_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.photos",
+        "group": "apps.useful",
+        "title": "Niente Foto",
+        "explanation": "L'app Foto di Windows. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Windows.Photos_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Windows.Photos_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.paint",
+        "group": "apps.useful",
+        "title": "Niente Paint",
+        "explanation": "Paint. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Paint_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.Paint_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.snipping",
+        "group": "apps.useful",
+        "title": "Niente Strumento di cattura",
+        "explanation": "Strumento di cattura (Win+Maiusc+S). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.ScreenSketch_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.sound-recorder",
+        "group": "apps.useful",
+        "title": "Niente Registratore di suoni",
+        "explanation": "Registratore di suoni. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.camera",
+        "group": "apps.useful",
+        "title": "Niente Fotocamera",
+        "explanation": "L'app Fotocamera. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsCamera_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsCamera_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.clock",
+        "group": "apps.useful",
+        "title": "Niente Orologio",
+        "explanation": "Allarmi, timer e cronometro (Orologio). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsAlarms_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsAlarms_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.sticky-notes",
+        "group": "apps.useful",
+        "title": "Niente Sticky Notes",
+        "explanation": "Note adesive (Sticky Notes). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.MicrosoftStickyNotes_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.quick-assist",
+        "group": "apps.useful",
+        "title": "Niente Assistenza rapida",
+        "explanation": "Assistenza rapida, per farsi aiutare a distanza. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "MicrosoftCorporationII.QuickAssist_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.media-player",
+        "group": "apps.useful",
+        "title": "Niente Lettore multimediale",
+        "explanation": "Lettore multimediale di Windows (musica e video). Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.ZuneMusic_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.ZuneMusic_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.calculator",
+        "group": "apps.useful",
+        "title": "Niente Calcolatrice",
+        "explanation": "Calcolatrice. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsCalculator_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsCalculator_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.notepad",
+        "group": "apps.useful",
+        "title": "Niente Blocco note",
+        "explanation": "Blocco note. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsNotepad_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsNotepad_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "app.terminal",
+        "group": "apps.useful",
+        "title": "Niente Terminale",
+        "explanation": "Terminale di Windows. Viene tolta per tutti gli utenti del PC e non torna per gli account nuovi né con gli aggiornamenti di Windows. Spegnendo l'interruttore si apre la sua pagina nel Microsoft Store per rimetterla.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "operations": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsTerminal_8wekyb3d8bbwe",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "store.winget-msstore",
+        "group": "apps.store",
+        "title": "winget senza il Microsoft Store",
+        "explanation": "Toglie da winget la sorgente «msstore», così winget installa e aggiorna solo dal suo catalogo e mai dal Microsoft Store. L'app non la usa nemmeno per rimettere le app tolte: apre la loro pagina nello Store.",
+        "risk": "low",
+        "impact": 0,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "winget-source",
+            "name": "msstore",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "winget-source",
+            "name": "msstore",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "adv.store",
+        "group": "apps.store",
+        "title": "Togli il Microsoft Store",
+        "explanation": "Toglie il Microsoft Store per tutti gli utenti, anche per gli account nuovi, e la sua sorgente «msstore» da winget.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "settings": {
+          "link": "ms-settings:appsfeatures",
+          "path": "Impostazioni › App › App installate (da lì si toglie solo per il tuo utente e resta per gli account nuovi)"
+        },
+        "warning": "Prima installa dal Microsoft Store tutto quello che ti serve: dopo, le app dello Store non si installano né si aggiornano più, e le app tolte da questa scheda non si possono rimettere finché lo Store non torna.",
+        "effect": "Niente più Microsoft Store né aggiornamenti automatici delle sue app; winget resta, con il suo catalogo.",
+        "drawback": "Le app dello Store (anche quelle già installate) non si aggiornano più; per rimettere un'app tolta serve prima rimettere lo Store.",
+        "undo": "Spegnendo l'interruttore lo Store torna con «wsreset -i» (qualche minuto, in background) e la sorgente «msstore» viene rimessa.",
+        "operations": [
+          {
+            "type": "winget-source",
+            "name": "msstore",
+            "state": "absent"
+          },
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsStore_8wekyb3d8bbwe",
+            "state": "absent"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "appx",
+            "package": "Microsoft.WindowsStore_8wekyb3d8bbwe",
+            "state": "present"
+          },
+          {
+            "type": "winget-source",
+            "name": "msstore",
+            "state": "present"
+          }
+        ]
+      },
       {
         "id": "start.recommendations",
         "group": "start",

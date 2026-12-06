@@ -8,6 +8,7 @@
 #include <atomic>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,8 +24,23 @@ struct ProgramList {
 // Must run on a thread where COM can be initialised as multi-threaded.
 ProgramList read_installed_programs(bool measure, const std::atomic<bool>* cancel = nullptr);
 
-// Whether the program is still there (its Uninstall key, or its package for the user).
+// Whether the program is still there (its Uninstall key, or its package for any user or provisioned).
 bool program_still_installed(const Program& p);
+
+// A Store package by family name: installed for some user, or provisioned for new accounts.
+// nullopt when it cannot be read. Without administrator rights only this user is seen.
+std::optional<bool> package_present_anywhere(const std::wstring& family, std::wstring* error = nullptr);
+
+// Every installed version for every user, then the provisioned copy. Empty on success, otherwise
+// the reason (Italian). `fallback_full_name` is removed when no installed version is found.
+std::wstring remove_package_everywhere(const std::wstring& family, const std::wstring& fallback_full_name,
+                                       const std::function<void(const std::wstring&)>& progress);
+
+// The Microsoft Store app is installed for this user.
+bool store_app_installed();
+
+// Opens the page of a package in the Microsoft Store (by family name), with the user's normal rights.
+bool open_store_page(const std::wstring& family);
 
 struct UninstallOutcome {
     bool ok = false;               // gone

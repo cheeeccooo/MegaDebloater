@@ -1,5 +1,8 @@
 #include "platform/system_ops.h"
 
+#include "platform/programs.h"
+#include "platform/winget.h"
+
 #include "platform/process.h"
 #include "platform/restore.h"
 #include "platform/services.h"
@@ -425,6 +428,37 @@ bool write_refresh(const std::wstring& device, unsigned long hz, std::wstring* e
     return true;
 }
 
+// Absent: removed for every user and deprovisioned. Present again: never winget's msstore source
+// (it may have been removed on purpose); the Microsoft Store itself comes back with wsreset -i,
+// the other apps from their page in the Store, where the user presses «Ottieni».
+bool write_appx(const std::wstring& family, bool present, std::wstring* error)
+{
+    if (!present) {
+        const std::wstring e = remove_package_everywhere(family, {}, [](const std::wstring&) {});
+        return e.empty() || fail(error, e);
+    }
+    if (package_present_anywhere(family).value_or(false))
+        return true;
+    const bool store = family.rfind(L"Microsoft.WindowsStore_", 0) == 0;
+    if (store) {
+        if (!run_tool(L"wsreset.exe", L"-i", 60000, error))
+            return false;
+        // wsreset -i installs in the background: up to three minutes.
+        for (int i = 0; i < 90; ++i) {
+            if (package_present_anywhere(family).value_or(false))
+                return true;
+            Sleep(2000);
+        }
+        return fail(error, L"il Microsoft Store si sta ancora reinstallando: tra qualche minuto premi «Ricarica»");
+    }
+    if (!store_app_installed())
+        return fail(error, L"per rimetterla serve il Microsoft Store, che non c'è: rimetti prima lo Store (Debloat › Sistema e aggiornamenti › "
+                           L"«Togli il Microsoft Store», interruttore spento) e riprova");
+    if (!open_store_page(family))
+        return fail(error, L"non riesco ad aprire la pagina dell'app nel Microsoft Store");
+    return fail(error, L"ho aperto la sua pagina nel Microsoft Store: premi «Ottieni», poi «Ricarica» nell'app");
+}
+
 } // namespace
 
 std::optional<Value> SystemBackend::read(const Op& op, std::wstring* error)
@@ -480,6 +514,24 @@ std::optional<Value> SystemBackend::read(const Op& op, std::wstring* error)
             return std::nullopt;
         }
         return Value::of_text(std::to_wstring(dm->dmDisplayFrequency));
+    }
+    case OpType::Appx: {
+        std::wstring why;
+        const auto present = package_present_anywhere(op.key, &why);
+        if (!present) {
+            fail(error, why.empty() ? std::wstring(L"pacchetti dello Store non leggibili") : why);
+            return std::nullopt;
+        }
+        return Value::of_text(*present ? L"present" : L"absent");
+    }
+    case OpType::WingetSource: {
+        std::wstring why;
+        const auto present = winget_source_present(op.key, &why);
+        if (!present) {
+            fail(error, why);
+            return std::nullopt;
+        }
+        return Value::of_text(*present ? L"present" : L"absent");
     }
     case OpType::SystemProtection: {
         bool denied = false;
@@ -538,6 +590,10 @@ bool SystemBackend::write(const Op& op, const Value& v, std::wstring* error)
         return write_refresh(op.key, std::wcstoul(v.text.c_str(), nullptr, 10), error);
     case OpType::SystemProtection:
         return set_system_protection(op.key, v.text == L"on", error);
+    case OpType::Appx:
+        return write_appx(op.key, v.text == L"present", error);
+    case OpType::WingetSource:
+        return winget_source_set(op.key, v.text == L"present", error);
     }
     return fail(error, L"operazione sconosciuta");
 }

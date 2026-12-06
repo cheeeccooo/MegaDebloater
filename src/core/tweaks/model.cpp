@@ -16,6 +16,7 @@ constexpr TypeName kTypeNames[] = {
     { OpType::ReservedStorage, L"reserved-storage" }, { OpType::Trim, L"trim" },
     { OpType::PowerScheme, L"power-scheme" },   { OpType::PowerSetting, L"power-setting" },
     { OpType::DisplayRefresh, L"display-refresh" }, { OpType::SystemProtection, L"system-protection" },
+    { OpType::Appx, L"appx" },                  { OpType::WingetSource, L"winget-source" },
 };
 
 std::wstring string_of(const std::vector<uint8_t>& data)
@@ -168,6 +169,10 @@ std::wstring describe_target(const Op& op)
     }
     case OpType::SystemProtection:
         return L"Protezione sistema su " + op.key;
+    case OpType::Appx:
+        return L"App " + op.key.substr(0, op.key.find(L'_'));
+    case OpType::WingetSource:
+        return L"Sorgente «" + op.key + L"» di winget";
     }
     return op.key;
 }
@@ -252,6 +257,10 @@ std::wstring describe_value(const Op& op, const Value& v)
     }
     case OpType::DisplayRefresh:
         return v.text + L" Hz";
+    case OpType::Appx:
+        return v.text == L"present" ? L"installata" : v.text == L"absent" ? L"tolta per tutti gli utenti" : v.text;
+    case OpType::WingetSource:
+        return v.text == L"present" ? L"presente" : v.text == L"absent" ? L"tolta" : v.text;
     }
     return v.text;
 }

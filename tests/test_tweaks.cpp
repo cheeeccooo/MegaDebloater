@@ -80,6 +80,8 @@ struct FakeBackend : Backend {
             return keys.count(id(op)) ? Value::key_present() : Value::absent();
         const auto it = others.find(id(op));
         if (it == others.end()) {
+            if (op.type == OpType::Appx || op.type == OpType::WingetSource)
+                return Value::of_text(L"present");  // a fresh Windows has its apps and msstore
             if (error)
                 *error = L"non c'è";
             return std::nullopt;
@@ -124,7 +126,7 @@ struct FakeBackend : Backend {
             keys.erase(k);
             return true;
         }
-        if (!others.count(id(op))) {
+        if (!others.count(id(op)) && op.type != OpType::Appx && op.type != OpType::WingetSource) {
             if (error)
                 *error = L"non c'è";
             return false;
@@ -139,7 +141,14 @@ struct FakeBackend : Backend {
     // the app may stay, they hold nothing).
     bool same_values_as(const FakeBackend& o) const
     {
-        if (values != o.values || others != o.others)
+        // Apps and winget's source are "present" when not written: the same as written "present".
+        auto normal = [](std::map<std::wstring, Value> m) {
+            std::erase_if(m, [](const auto& kv) {
+                return (kv.first.rfind(L"appx|", 0) == 0 || kv.first.rfind(L"winget-source|", 0) == 0) && kv.second.text == L"present";
+            });
+            return m;
+        };
+        if (values != o.values || normal(others) != normal(o.others))
             return false;
         return std::all_of(o.keys.begin(), o.keys.end(), [&](const std::wstring& k) { return keys.count(k) != 0; });
     }
@@ -530,7 +539,9 @@ TEST_CASE("the embedded catalog is valid")
     // Every tab has something, and the risky items sit in the danger zone of their topic.
     for (const auto& t : c.tabs)
         CHECK_MESSAGE(per_tab[t.id] > 0, to_utf8(t.id));
-    CHECK(advanced == 6);
+    CHECK(advanced == 7);
+    CHECK(c.tab_of(*c.find(L"adv.store")) == L"apps");
+    CHECK(c.tab_of(*c.find(L"app.weather")) == L"apps");
     CHECK(c.find(L"start.recommendations") != nullptr);
     CHECK(c.find(L"adv.diagtrack")->steps[0].op.type == OpType::Service);
     CHECK(c.tab_of(*c.find(L"adv.diagtrack")) == L"privacy");
@@ -638,6 +649,51 @@ TEST_CASE("every catalog item: switched on and off, the restore file brings back
     }
 }
 
+TEST_CASE("catalog: Store apps and winget's msstore source")
+{
+    const Catalog c = real_catalog();
+    const Item* weather = c.find(L"app.weather");
+    REQUIRE(weather != nullptr);
+    REQUIRE(weather->steps.size() == 1);
+    CHECK(weather->steps[0].op.type == OpType::Appx);
+    CHECK(weather->steps[0].op.key == L"Microsoft.BingWeather_8wekyb3d8bbwe");
+    CHECK(weather->steps[0].value.text == L"absent");
+    CHECK(weather->windows_default[0].value.text == L"present");
+    CHECK_FALSE(weather->advanced);
+    // The Game Bar also turns off game recording, or Win+G shows the «ms-gamingoverlay» warning.
+    const Item* bar = c.find(L"app.game-bar");
+    REQUIRE(bar != nullptr);
+    CHECK(std::any_of(bar->steps.begin(), bar->steps.end(), [](const Step& s) { return s.op.name == L"AppCaptureEnabled"; }));
+    // The Store: only Advanced, together with its winget source.
+    const Item* store = c.find(L"adv.store");
+    REQUIRE(store != nullptr);
+    CHECK(store->advanced);
+    CHECK(std::any_of(store->steps.begin(), store->steps.end(), [](const Step& s) { return s.op.type == OpType::WingetSource; }));
+    const Item* msstore = c.find(L"store.winget-msstore");
+    REQUIRE(msstore != nullptr);
+    CHECK_FALSE(msstore->advanced);
+    CHECK(msstore->steps[0].op.key == L"msstore");
+    // Never in the catalog: App Installer (winget), Windows Security, codecs (plan, 5.7).
+    for (const auto& it : c.items)
+        for (const auto& s : it.steps)
+            if (s.op.type == OpType::Appx) {
+                CHECK_MESSAGE(s.op.key.rfind(L"Microsoft.DesktopAppInstaller_", 0) != 0, to_utf8(it.id));
+                CHECK_MESSAGE(s.op.key.rfind(L"Microsoft.SecHealthUI_", 0) != 0, to_utf8(it.id));
+                CHECK_MESSAGE(s.op.key.find(L"Extension") == std::wstring::npos, to_utf8(it.id));
+            }
+
+    // The restore file says how to put them back by hand.
+    std::vector<SavedValue> saved = {
+        { L"Niente Meteo", Op{ OpType::Appx, L"", L"Microsoft.BingWeather_8wekyb3d8bbwe", L"" }, Value::of_text(L"present") },
+        { L"Togli il Microsoft Store", Op{ OpType::Appx, L"", L"Microsoft.WindowsStore_8wekyb3d8bbwe", L"" }, Value::of_text(L"present") },
+        { L"winget senza il Microsoft Store", Op{ OpType::WingetSource, L"", L"msstore", L"" }, Value::of_text(L"present") },
+    };
+    const std::wstring text = restore_file_text(saved, L"Prova", L"2026-12-06 22:00");
+    CHECK(text.find(L"ms-windows-store://pdp/?PFN=Microsoft.BingWeather_8wekyb3d8bbwe") != std::wstring::npos);
+    CHECK(text.find(L"wsreset -i") != std::wstring::npos);
+    CHECK(text.find(L"winget source add --name msstore") != std::wstring::npos);
+}
+
 TEST_CASE("catalog validation")
 {
     // Every item gets an impact unless the test is about it.
@@ -665,6 +721,23 @@ TEST_CASE("catalog validation")
         CHECK_FALSE(parse_raw(item(R"({"type":"registry","hive":"HKCU","key":"Software\\A","name":"V","kind":"DWord","value":0,"alsoMatches":[]})")));
         CHECK_FALSE(parse_raw(item(R"({"type":"registry","hive":"HKCU","key":"Software\\A","name":"V","kind":"DWord","value":0,"alsoMatches":["off"]})")));
         CHECK_FALSE(parse_raw(item(R"({"type":"registry","hive":"HKCU","key":"Software\\A","name":"V","kind":"DWord","value":0,"alsoMatches":2})")));
+    }
+    {
+        auto one = [&](const std::string& op, bool advanced = false) {
+            std::string extra = advanced ? R"(,"advanced":true,"effect":"E","drawback":"D","undo":"U")" : "";
+            return parse_raw(R"({"id":"a","title":"A","explanation":"E","group":"g","impact":0)" + extra + R"(,"operations":[)" + op +
+                             R"(],"windowsDefault":[)" + op + "]}");
+        };
+        CHECK(one(R"({"type":"appx","package":"Microsoft.BingWeather_8wekyb3d8bbwe","state":"absent"})"));
+        CHECK_FALSE(one(R"({"type":"appx","package":"Microsoft.BingWeather","state":"absent"})"));           // no publisher id
+        CHECK_FALSE(one(R"({"type":"appx","package":"Microsoft.Bing Weather_x","state":"absent"})"));        // space
+        CHECK_FALSE(one(R"({"type":"appx","package":"Microsoft.BingWeather_8wekyb3d8bbwe","state":"gone"})"));
+        // Protected packages: never in a normal item; the Store only in the Advanced level.
+        CHECK_FALSE(one(R"({"type":"appx","package":"Microsoft.WindowsStore_8wekyb3d8bbwe","state":"absent"})"));
+        CHECK(one(R"({"type":"appx","package":"Microsoft.WindowsStore_8wekyb3d8bbwe","state":"absent"})", true));
+        CHECK_FALSE(one(R"({"type":"appx","package":"Microsoft.DesktopAppInstaller_8wekyb3d8bbwe","state":"absent"})"));
+        CHECK(one(R"({"type":"winget-source","name":"msstore","state":"absent"})"));
+        CHECK_FALSE(one(R"({"type":"winget-source","name":"winget","state":"absent"})"));
     }
     const std::string del = R"({"type":"registry","hive":"HKCU","key":"Software\\A","name":"V","deleteValue":true})";
     const std::string ok_item = R"({"id":"a","title":"A","explanation":"E","group":"g","operations":[)" + reg + R"(],"windowsDefault":[)" + del + "]}";

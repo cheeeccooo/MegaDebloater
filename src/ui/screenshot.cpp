@@ -269,11 +269,12 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         mail_runner.set_state({});
         // Every page, then the Posta again with fictitious results.
         shell.set_debloat_tab(0);
-        for (int i = 0; i <= kSectionCount + 3 && result.error.empty(); ++i) {
+        for (int i = 0; i <= kSectionCount + 4 && result.error.empty(); ++i) {
             const bool mail_demo = i == kSectionCount;
             const bool dialog = i == kSectionCount + 2;
             const bool outside = i == kSectionCount + 3;  // values changed outside the app: switches locked
-            const bool catalog = i == kSectionCount + 1 || dialog || outside;
+            const bool apps = i == kSectionCount + 4;     // the preinstalled apps
+            const bool catalog = i == kSectionCount + 1 || dialog || outside || apps;
             const auto section = mail_demo ? Section::Mail : catalog ? Section::Debloat : static_cast<Section>(i);
             if (mail_demo) {
                 mail_runner.set_state(demo_mail_state());
@@ -285,8 +286,12 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
             }
             if (dialog)
                 shell.show_tweak_preview_example();
+            if (apps) {
+                shell.set_debloat_tab(2);
+                shell.expand("tw:apps.bloat:app.weather");
+            }
             if (outside) {
-                shell.set_debloat_tab(3);
+                shell.set_debloat_tab(4);
                 shell.expand("tw:telemetry:telemetry.minimum");
                 tweak_runner.set_outside_changes({ L"Telemetria al minimo consentito", L"Avvio: Microsoft Edge" });
             }
@@ -305,7 +310,7 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
                 ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
             }
             const std::filesystem::path file =
-                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : dialog ? L"-conferma" : outside ? L"-cambiato-fuori" : catalog ? L"-catalogo" : L"");
+                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : dialog ? L"-conferma" : outside ? L"-cambiato-fuori" : apps ? L"-app" : catalog ? L"-catalogo" : L"");
             if (FAILED(hr = capture(context.get(), target, file))) {
                 result.error = L"Impossibile salvare " + file.wstring() + L" (" + hr_text(hr) + L").";
                 break;

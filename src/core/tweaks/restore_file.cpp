@@ -110,6 +110,16 @@ std::wstring manual_line(const SavedValue& s)
     }
     case OpType::SystemProtection:
         return std::format(L"powershell -Command \"{}-ComputerRestore -Drive '{}\\'\"", v.text == L"on" ? L"Enable" : L"Disable", op.key);
+    case OpType::Appx: {
+        const std::wstring name = op.key.substr(0, op.key.find(L'_'));
+        if (v.text == L"present")
+            return name == L"Microsoft.WindowsStore" ? std::wstring(L"wsreset -i")
+                                                     : L"start ms-windows-store://pdp/?PFN=" + op.key + L"   (poi «Ottieni» nel Microsoft Store)";
+        return L"powershell -Command \"Get-AppxPackage -AllUsers " + name + L" | Remove-AppxPackage -AllUsers\"";
+    }
+    case OpType::WingetSource:
+        return v.text == L"present" ? L"winget source add --name " + op.key + L" --arg https://storeedgefd.dsx.mp.microsoft.com/v9.0 --type Microsoft.Rest"
+                                    : L"winget source remove --name " + op.key;
     default:
         return {};
     }

@@ -24,6 +24,14 @@ std::vector<WingetUpgrade> parse_winget_upgrade(const std::wstring& output);
 std::wstring winget_list_arguments();
 std::wstring winget_upgrade_arguments(const std::wstring& id);
 
+// Names of the sources in `winget source list` (first column under the dashes).
+std::vector<std::wstring> parse_winget_sources(const std::wstring& output);
+
+// The Microsoft Store source as winget sets it up by default.
+inline constexpr wchar_t kMsstoreUrl[] = L"https://storeedgefd.dsx.mp.microsoft.com/v9.0";
+std::wstring winget_source_add_arguments(const std::wstring& name);     // only "msstore"
+std::wstring winget_source_remove_arguments(const std::wstring& name);
+
 // winget's own explanation of a failure: the last meaningful line of its output.
 std::wstring winget_message(const std::wstring& output);
 

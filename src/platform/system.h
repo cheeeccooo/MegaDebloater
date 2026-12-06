@@ -32,4 +32,8 @@ bool open_https_url(const std::wstring& url);
 // Anything else is refused. Needs COM on the calling thread.
 bool open_windows_setting(const std::wstring& link);
 
+// Opens the page of a package in the Microsoft Store ("ms-windows-store://pdp/?PFN=<family>"),
+// with the user's normal rights. The family name must look like one. Needs COM on the thread.
+bool open_store_package_page(const std::wstring& family);
+
 } // namespace md

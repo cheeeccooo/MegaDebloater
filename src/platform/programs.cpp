@@ -5,6 +5,7 @@
 #include "platform/fileops.h"
 #include "platform/process.h"
 #include "platform/strings.h"
+#include "platform/system.h"
 
 #include <windows.h>
 #include <sddl.h>
@@ -21,6 +22,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <format>
+#include <mutex>
 #include <thread>
 
 namespace md {
@@ -229,7 +231,7 @@ bool parse_id(const std::wstring& id, const ViewPlace** place, std::wstring& key
 
 // Full names of the package installed for any user (needs administrator rights; without them,
 // only for this user).
-std::vector<std::wstring> installed_full_names(PackageManager& pm, const std::wstring& family)
+std::vector<std::wstring> installed_full_names(PackageManager& pm, const std::wstring& family, bool* every_user = nullptr)
 {
     std::vector<std::wstring> out;
     auto add = [&](const winrt::Windows::ApplicationModel::Package& pkg) {
@@ -240,33 +242,51 @@ std::vector<std::wstring> installed_full_names(PackageManager& pm, const std::ws
     try {
         for (const auto& pkg : pm.FindPackages(family))
             add(pkg);
+        if (every_user)
+            *every_user = true;
     } catch (const winrt::hresult_error&) {
         for (const auto& pkg : pm.FindPackagesForUser(L"", family))
             add(pkg);
+        if (every_user)
+            *every_user = false;
     }
+    return out;
+}
+
+// The provisioned family names, kept for two seconds: the catalog reads many packages in a row.
+// nullopt when Windows does not say (it needs administrator rights).
+std::optional<std::vector<std::wstring>> provisioned_families(PackageManager& pm, bool fresh = false)
+{
+    static std::mutex mutex;
+    static std::optional<std::vector<std::wstring>> cached;
+    static ULONGLONG cached_at = 0;
+    std::lock_guard lock(mutex);
+    const ULONGLONG now = GetTickCount64();
+    if (!fresh && cached_at != 0 && now - cached_at < 2000)
+        return cached;
+    std::optional<std::vector<std::wstring>> out;
+    try {
+        std::vector<std::wstring> list;
+        for (const auto& pkg : pm.FindProvisionedPackages())
+            list.push_back(fold_case(pkg.Id().FamilyName().c_str()));
+        out = std::move(list);
+    } catch (const winrt::hresult_error&) {
+    }
+    cached = out;
+    cached_at = now;
     return out;
 }
 
 bool provisioned(PackageManager& pm, const std::wstring& family)
 {
-    try {
-        for (const auto& pkg : pm.FindProvisionedPackages())
-            if (fold_case(pkg.Id().FamilyName().c_str()) == fold_case(family))
-                return true;
-    } catch (const winrt::hresult_error&) {
-    }
-    return false;
+    const auto all = provisioned_families(pm);
+    return all && std::find(all->begin(), all->end(), fold_case(family)) != all->end();
 }
 
 // Installed for some user, or still provisioned for new accounts.
 bool package_present(const std::wstring& family)
 {
-    try {
-        PackageManager pm;
-        return !installed_full_names(pm, family).empty() || provisioned(pm, family);
-    } catch (...) {
-        return true;  // unknown: do not claim it is gone
-    }
+    return package_present_anywhere(family).value_or(true);  // unknown: do not claim it is gone
 }
 
 std::wstring deployment_error(const winrt::Windows::Management::Deployment::DeploymentResult& result)
@@ -336,40 +356,8 @@ UninstallOutcome run_uninstaller(const Program& p, const std::function<void(cons
 // feature updates do not bring it back.
 UninstallOutcome remove_package(const Program& p, const std::function<void(const std::wstring&)>& progress)
 {
-    using winrt::Windows::Management::Deployment::RemovalOptions;
     UninstallOutcome r;
-    const std::wstring family = p.id.substr(5);  // "appx\" + family
-    try {
-        PackageManager pm;
-        auto names = installed_full_names(pm, family);
-        if (names.empty())
-            names.push_back(p.package_full_name);
-        for (const auto& full : names) {
-            progress(L"Tolgo l'app per tutti gli utenti del PC…");
-            try {
-                const std::wstring e = deployment_error(pm.RemovePackageAsync(full, RemovalOptions::RemoveForAllUsers).get());
-                if (!e.empty() && r.error.empty())
-                    r.error = e;
-            } catch (const winrt::hresult_error& ex) {
-                if (r.error.empty())
-                    r.error = hresult_text(ex);
-            }
-        }
-        if (provisioned(pm, family)) {
-            progress(L"Tolgo l'app dall'installazione per gli account nuovi…");
-            try {
-                const std::wstring e = deployment_error(pm.DeprovisionPackageForAllUsersAsync(family).get());
-                if (!e.empty() && r.error.empty())
-                    r.error = L"Tolta per gli utenti, ma resta preinstallata per gli account nuovi: " + e;
-            } catch (const winrt::hresult_error& ex) {
-                if (r.error.empty())
-                    r.error = L"Tolta per gli utenti, ma resta preinstallata per gli account nuovi: " + hresult_text(ex);
-            }
-        }
-    } catch (const winrt::hresult_error& ex) {
-        if (r.error.empty())
-            r.error = hresult_text(ex);
-    }
+    r.error = remove_package_everywhere(p.id.substr(5), p.package_full_name, progress);  // "appx\" + family
     r.still_installed = program_still_installed(p);
     r.ok = r.error.empty() && !r.still_installed;
     if (!r.ok && r.error.empty())
@@ -725,6 +713,90 @@ ProgramList read_installed_programs(bool measure, const std::atomic<bool>* cance
         }
     }
     return list;
+}
+
+std::optional<bool> package_present_anywhere(const std::wstring& family, std::wstring* error)
+{
+    try {
+        PackageManager pm;
+        bool every_user = false;
+        if (!installed_full_names(pm, family, &every_user).empty())
+            return true;
+        const auto prov = provisioned_families(pm);
+        if (!every_user || !prov) {
+            if (error)
+                *error = L"serve amministratore";
+            return std::nullopt;
+        }
+        return std::find(prov->begin(), prov->end(), fold_case(family)) != prov->end();
+    } catch (const winrt::hresult_error& ex) {
+        if (error)
+            *error = L"pacchetti dello Store non leggibili: " + hresult_text(ex);
+    } catch (...) {
+        if (error)
+            *error = L"pacchetti dello Store non leggibili";
+    }
+    return std::nullopt;
+}
+
+std::wstring remove_package_everywhere(const std::wstring& family, const std::wstring& fallback_full_name,
+                                       const std::function<void(const std::wstring&)>& progress)
+{
+    using winrt::Windows::Management::Deployment::RemovalOptions;
+    std::wstring error;
+    try {
+        PackageManager pm;
+        auto names = installed_full_names(pm, family);
+        if (names.empty() && !fallback_full_name.empty() && !provisioned(pm, family))
+            names.push_back(fallback_full_name);
+        for (const auto& full : names) {
+            progress(L"Tolgo l'app per tutti gli utenti del PC…");
+            try {
+                const std::wstring e = deployment_error(pm.RemovePackageAsync(full, RemovalOptions::RemoveForAllUsers).get());
+                if (!e.empty() && error.empty())
+                    error = e;
+            } catch (const winrt::hresult_error& ex) {
+                if (error.empty())
+                    error = hresult_text(ex);
+            }
+        }
+        provisioned_families(pm, true);  // read again after the removal
+        if (provisioned(pm, family)) {
+            progress(L"Tolgo l'app dall'installazione per gli account nuovi…");
+            try {
+                const std::wstring e = deployment_error(pm.DeprovisionPackageForAllUsersAsync(family).get());
+                if (!e.empty() && error.empty())
+                    error = L"tolta per gli utenti, ma resta preinstallata per gli account nuovi: " + e;
+            } catch (const winrt::hresult_error& ex) {
+                if (error.empty())
+                    error = L"tolta per gli utenti, ma resta preinstallata per gli account nuovi: " + hresult_text(ex);
+            }
+        }
+        // The check right after must see the list as it is now, not the copy kept for the catalog.
+        provisioned_families(pm, true);
+    } catch (const winrt::hresult_error& ex) {
+        if (error.empty())
+            error = hresult_text(ex);
+    }
+    return error;
+}
+
+bool store_app_installed()
+{
+    try {
+        PackageManager pm;
+        for (const auto& pkg : pm.FindPackagesForUser(L"", L"Microsoft.WindowsStore_8wekyb3d8bbwe")) {
+            (void)pkg;
+            return true;
+        }
+    } catch (...) {
+    }
+    return false;
+}
+
+bool open_store_page(const std::wstring& family)
+{
+    return open_store_package_page(family);
 }
 
 bool program_still_installed(const Program& p)

@@ -71,4 +71,45 @@ WingetResult winget_upgrade(const std::wstring& id)
     return r;
 }
 
+std::optional<bool> winget_source_present(const std::wstring& name, std::wstring* error)
+{
+    const auto exe = find_program(L"winget.exe");
+    if (exe.empty()) {
+        if (error)
+            *error = kMissing;
+        return std::nullopt;
+    }
+    const ProcessResult p = run_hidden(exe, L"source list --disable-interactivity", 60000);
+    if (!p.started || p.timed_out || p.exit_code != 0) {
+        if (error)
+            *error = L"winget non risponde all'elenco delle sorgenti";
+        return std::nullopt;
+    }
+    for (const auto& n : parse_winget_sources(to_wide(p.output)))
+        if (_wcsicmp(n.c_str(), name.c_str()) == 0)
+            return true;
+    return false;
+}
+
+bool winget_source_set(const std::wstring& name, bool present, std::wstring* error)
+{
+    const auto exe = find_program(L"winget.exe");
+    if (exe.empty()) {
+        if (error)
+            *error = kMissing;
+        return false;
+    }
+    if (winget_source_present(name, nullptr) == present)
+        return true;
+    const ProcessResult p = run_hidden(exe, present ? winget_source_add_arguments(name) : winget_source_remove_arguments(name), 120000);
+    if (!p.started || p.timed_out || p.exit_code != 0) {
+        if (error) {
+            const std::wstring msg = winget_message(to_wide(p.output));
+            *error = std::format(L"winget non ha {} la sorgente {}{}", present ? L"aggiunto" : L"tolto", name, msg.empty() ? L"" : L": " + msg);
+        }
+        return false;
+    }
+    return true;
+}
+
 } // namespace md

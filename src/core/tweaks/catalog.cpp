@@ -1,6 +1,7 @@
 #include "core/tweaks/catalog.h"
 
 #include "core/mail/guide.h"
+#include "core/programs.h"
 #include "core/settings_link.h"
 #include "platform/strings.h"
 
@@ -118,6 +119,28 @@ std::optional<Step> parse_step(const json& o, std::wstring& why)
         s.value = Value::of_text(start);
         return s;
     }
+    case OpType::Appx:
+    case OpType::WingetSource: {
+        const std::wstring state = wstr(o, "state");
+        s.op.key = wstr(o, *type == OpType::Appx ? "package" : "name");
+        if (state != L"present" && state != L"absent") {
+            why = L"stato non valido (present/absent)";
+            return std::nullopt;
+        }
+        if (*type == OpType::Appx) {
+            const bool ok = s.op.key.find(L'_') != std::wstring::npos &&
+                            std::all_of(s.op.key.begin(), s.op.key.end(), [](wchar_t c) { return iswalnum(c) || c == L'.' || c == L'_' || c == L'-'; });
+            if (!ok) {
+                why = L"nome di pacchetto non valido: " + s.op.key;
+                return std::nullopt;
+            }
+        } else if (s.op.key != L"msstore") {
+            why = L"sorgente di winget non ammessa: " + s.op.key;
+            return std::nullopt;
+        }
+        s.value = Value::of_text(state);
+        return s;
+    }
     case OpType::Hibernation:
     case OpType::ReservedStorage: {
         const std::wstring state = wstr(o, "state");
@@ -154,6 +177,9 @@ bool parse_steps(const json& item, const char* key, std::vector<Step>& out, std:
 bool touches_protected(const Step& s)
 {
     if (s.op.type == OpType::Service || s.op.type == OpType::Hibernation || s.op.type == OpType::ReservedStorage)
+        return true;
+    // Packages that are never removed (plan, 5.7): only the Microsoft Store, in the Advanced level.
+    if (s.op.type == OpType::Appx && is_protected_package(s.op.key))
         return true;
     const std::wstring k = lower_ascii(s.op.key);
     return k.find(L"windowsupdate") != std::wstring::npos || k.find(L"windows defender") != std::wstring::npos ||

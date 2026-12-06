@@ -140,6 +140,18 @@ bool open_windows_setting(const std::wstring& link)
     return result > 32;
 }
 
+bool open_store_package_page(const std::wstring& family)
+{
+    if (family.find(L'_') == std::wstring::npos ||
+        !std::all_of(family.begin(), family.end(), [](wchar_t c) { return iswalnum(c) || c == L'.' || c == L'_' || c == L'-'; }))
+        return false;
+    const std::wstring url = L"ms-windows-store://pdp/?PFN=" + family;
+    if (process_elevated() && shell_execute_unelevated(url))
+        return true;
+    const auto result = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    return result > 32;
+}
+
 bool open_https_url(const std::wstring& url)
 {
     if (url.size() < 9 || _wcsnicmp(url.c_str(), L"https://", 8) != 0)

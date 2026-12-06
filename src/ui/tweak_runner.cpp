@@ -43,7 +43,9 @@ int restart_rank(const std::wstring& r)
 
 bool uses_dism(const tweaks::Item& item)
 {
-    return std::any_of(item.steps.begin(), item.steps.end(), [](const tweaks::Step& s) { return s.op.type == tweaks::OpType::ReservedStorage; });
+    return std::any_of(item.steps.begin(), item.steps.end(), [](const tweaks::Step& s) {
+        return s.op.type == tweaks::OpType::ReservedStorage || s.op.type == tweaks::OpType::WingetSource;
+    });
 }
 
 std::wstring join_names(const std::vector<std::wstring>& names)

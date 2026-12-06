@@ -22,6 +22,9 @@ enum class OpType {
     PowerSetting,      // key = "<scheme>/<subgroup>/<setting>" GUIDs, name = "ac" or "dc"; text = index
     DisplayRefresh,    // key = "\\.\DISPLAY1"; text = refresh rate in Hz at the current resolution
     SystemProtection,  // key = "C:"; text = "on", "off" (System Restore on that drive)
+    Appx,              // key = package family name; text = "present", "absent" (absent: removed for every
+                       // user and deprovisioned; present again: from the Microsoft Store page)
+    WingetSource,      // key = source name ("msstore"); text = "present", "absent"
 };
 
 const wchar_t* op_type_name(OpType t);  // "registry", "registry-key", "service", ...

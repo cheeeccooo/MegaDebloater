@@ -150,6 +150,38 @@ void AppShell::draw_programs_page()
     ImGui::Dummy({ 0, px(10) });
     draw_account_banner();
 
+    // Preinstalled apps the catalog suggests removing (plan, 5.4): removed from Debloat › App.
+    if (catalog_ && tweak_states_) {
+        int removable = 0;
+        for (const auto& it : catalog_->items)
+            if (it.group == L"apps.bloat")
+                if (const auto st = tweak_states_->items.find(it.id); st != tweak_states_->items.end() && st->second.readable && !st->second.active)
+                    ++removable;
+        if (removable > 0) {
+            begin_card("##programs_bloat");
+            const float right = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x;
+            status_dot(color::kRemovable);
+            ImGui::TextUnformatted(removable == 1 ? "1 app arrivata con Windows si può togliere"
+                                                  : std::format("{} app arrivate con Windows si possono togliere", removable).c_str());
+            const char* label = "Apri Debloat › App";
+            const float w = ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2;
+            ImGui::SameLine();
+            ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + px(12), right - w));
+            if (secondary_button(label)) {
+                int tab = 1;  // «Avvio» comes first
+                for (const auto& t : catalog_->tabs) {
+                    if (t.id == L"apps")
+                        break;
+                    ++tab;
+                }
+                set_debloat_tab(tab);
+                select(Section::Debloat);
+            }
+            text_tertiary("Si tolgono per tutti gli utenti, ognuna con il suo interruttore, e si rimettono dal Microsoft Store.");
+            end_card();
+        }
+    }
+
     tab_bar("##programs_tabs", { "Installati", "Aggiornamenti" }, programs_tab_);
     ImGui::Dummy({ 0, px(4) });
     if (programs_tab_ == 1) {

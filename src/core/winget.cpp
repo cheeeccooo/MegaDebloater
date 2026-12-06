@@ -117,6 +117,34 @@ std::wstring winget_upgrade_arguments(const std::wstring& id)
     return L"upgrade --id \"" + id + L"\" --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
 }
 
+std::vector<std::wstring> parse_winget_sources(const std::wstring& output)
+{
+    std::vector<std::wstring> out;
+    const auto lines = screen_lines(output);
+    size_t i = 0;
+    while (i < lines.size() && !dashes(lines[i]))
+        ++i;
+    for (++i; i < lines.size(); ++i) {
+        const std::wstring t = trim(lines[i]);
+        if (t.empty())
+            break;
+        const size_t sp = t.find(L' ');
+        out.push_back(sp == std::wstring::npos ? t : t.substr(0, sp));
+    }
+    return out;
+}
+
+std::wstring winget_source_add_arguments(const std::wstring& name)
+{
+    return L"source add --name " + name + L" --arg " + std::wstring(kMsstoreUrl) +
+           L" --type Microsoft.Rest --accept-source-agreements --disable-interactivity";
+}
+
+std::wstring winget_source_remove_arguments(const std::wstring& name)
+{
+    return L"source remove --name " + name + L" --disable-interactivity";
+}
+
 std::wstring winget_message(const std::wstring& output)
 {
     std::wstring best;
