@@ -222,7 +222,18 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
     cleanup_runner.set_scan(std::move(cleanup));
     MailRunner mail_runner(info.data_dir);  // empty: the first Posta capture shows the guide
     TweakRunner tweak_runner(info.data_dir / L"ripristino");  // nothing is applied here: no file is written
-    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner, tweak_runner);
+    ProgramsRunner programs_runner(info.data_dir / L"ripristino");
+    {
+        // The real list, read here (read-only).
+        ProgramList list = read_installed_programs(true);
+        auto state = std::make_shared<ProgramsState>();
+        state->programs = std::move(list.programs);
+        state->error = std::move(list.error);
+        state->read_at = fmt::now_utc_ticks();
+        state->sizes_done = true;
+        programs_runner.set_state(std::move(state));
+    }
+    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner, tweak_runner, programs_runner);
     {
         // The real state of the catalog, read here (read-only), so the captures show it.
         SystemBackend backend;

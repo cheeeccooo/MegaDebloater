@@ -6,6 +6,7 @@
 #include "core/checks.h"
 #include "core/cleanup.h"
 #include "core/health.h"
+#include "core/programs.h"
 #include "core/reference.h"
 #include "core/tweaks/startup.h"
 
@@ -45,13 +46,15 @@ struct ReportInput {
     std::optional<std::vector<CatalogReportRow>> catalog;  // section "catalogo" and whole report
     std::wstring catalog_error;
     std::optional<std::vector<tweaks::StartupEntry>> startup;  // section "avvio" and whole report
+    std::optional<std::vector<Program>> programs;              // section "programmi" and whole report
+    std::wstring programs_error;
 };
 
 // Section names accepted by --section; empty = whole report.
-inline constexpr const wchar_t* kReportSections[] = { L"hardware", L"salute",  L"sistema",     L"catalogo",
-                                                      L"avvio",    L"spazio",  L"pulizia",     L"riferimento" };
+inline constexpr const wchar_t* kReportSections[] = { L"hardware", L"salute",  L"sistema",   L"catalogo",  L"avvio",
+                                                      L"programmi", L"spazio", L"pulizia",  L"riferimento" };
 bool is_report_section(const std::wstring& name);
-std::wstring report_sections_list();  // "hardware, salute, sistema, catalogo, avvio, spazio, pulizia, riferimento"
+std::wstring report_sections_list();  // "hardware, salute, sistema, catalogo, avvio, programmi, spazio, pulizia, riferimento"
 
 // UTF-8 text.
 std::string report_markdown(const ReportInput& in, const std::wstring& section);

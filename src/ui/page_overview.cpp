@@ -324,8 +324,20 @@ void AppShell::draw_overview_page()
     }
     if (section_row("##s_space", icon::kHardDrive, "Spazio", "Arriva con la tappa M6", "", color::kText))
         select(Section::Space);
-    if (section_row("##s_programs", icon::kAllApps, "Programmi", "Arriva con la tappa M5", "", color::kText))
-        select(Section::Programs);
+    {
+        const auto programs = programs_.state();
+        std::string summary = "Li sto leggendo…", number;
+        if (programs) {
+            uint64_t total = 0;
+            for (const auto& p : programs->programs)
+                total += p.size_known ? p.size : 0;
+            summary = std::format("{} programmi installati · {}{}", programs->programs.size(), programs->sizes_done ? "" : "almeno ",
+                                  u8(fmt::bytes(total)));
+            number = std::to_string(programs->programs.size());
+        }
+        if (section_row("##s_programs", icon::kAllApps, "Programmi", summary, number, color::kText))
+            select(Section::Programs);
+    }
     {
         const auto mail = mail_.state();
         size_t expired = 0;

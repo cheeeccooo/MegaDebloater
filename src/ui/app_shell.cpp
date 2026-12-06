@@ -101,8 +101,9 @@ const char* section_slug(Section s)
 }
 
 AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail,
-                   TweakRunner& tweaks)
-    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths)), mail_(mail), tweaks_(tweaks)
+                   TweakRunner& tweaks, ProgramsRunner& programs)
+    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths)), mail_(mail), tweaks_(tweaks),
+      programs_(programs)
 {
     catalog_ = tweaks::load_catalog(&catalog_error_);
     if (!catalog_)
@@ -161,6 +162,7 @@ void AppShell::draw()
     poll_cleanup();
     poll_mail();
     poll_tweaks();
+    poll_programs();
     ImGui::Begin("##root", nullptr, root_flags);
     draw_sidebar();
     ImGui::SameLine(0, 0);
@@ -253,6 +255,9 @@ void AppShell::draw_content()
         break;
     case Section::Cleanup:
         draw_cleanup_page();
+        break;
+    case Section::Programs:
+        draw_programs_page();
         break;
     case Section::Mail:
         draw_account_banner();

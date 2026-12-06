@@ -11,6 +11,7 @@
 #include "core/settings.h"
 #include "platform/console.h"
 #include "platform/elevation.h"
+#include "platform/programs.h"
 #include "platform/strings.h"
 #include "platform/startup.h"
 #include "platform/system_ops.h"
@@ -142,6 +143,12 @@ int run_report(const CommandLine& cl, const std::function<void(const std::wstrin
     }
     if (cl.section.empty() || cl.section == L"avvio")
         input.startup = read_startup_entries();  // read-only: Run keys, Startup folders, StartupApproved
+    if (cl.section.empty() || cl.section == L"programmi") {
+        // Read-only: Uninstall keys and the user's packages; folder sizes are measured.
+        ProgramList list = read_installed_programs(true);
+        input.programs = std::move(list.programs);
+        input.programs_error = std::move(list.error);
+    }
 
     const std::string text = cl.format == ReportFormat::Json ? report_json(input, cl.section) : report_markdown(input, cl.section);
 
@@ -276,16 +283,22 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
         ui::MailRunner mail(data.root); // reads the encrypted files only: no network until a click
         mail.reload();
         ui::TweakRunner tweaks(data.root / L"ripristino");
-        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail, tweaks);
+        ui::ProgramsRunner programs(data.root / L"ripristino");
+        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail, tweaks, programs);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
             // Read-only: the first thing the user sees is the state of the PC and what can be removed.
             analysis.start();
             cleanup.start_scan(shell.excluded_paths());
+            programs.start_read();
             // Changes made outside the app block the switches until the user reloads.
             tweaks.start_watching();
             ui::MainWindow::set_activate_hook([&tweaks] { tweaks.request_check(); });
-            ui::MainWindow::set_close_guard([&cleanup]() -> std::wstring {
+            ui::MainWindow::set_close_guard([&cleanup, &programs]() -> std::wstring {
+                if (programs.uninstalling())
+                    return L"C'è una disinstallazione in corso. Aspetta che finisca e poi chiudi l'app.";
+                if (programs.upgrading())
+                    return L"C'è un aggiornamento in corso. Aspetta che finisca e poi chiudi l'app.";
                 if (!cleanup.cleaning())
                     return {};
                 return L"C'è una pulizia in corso. Aspetta che finisca (o premi «Interrompi» nella pagina Pulizia) "

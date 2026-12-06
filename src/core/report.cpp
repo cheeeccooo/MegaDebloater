@@ -496,6 +496,52 @@ void md_startup(std::wstring& o, const ReportInput& in)
     o += L"\n";
 }
 
+void md_programs(std::wstring& o, const ReportInput& in)
+{
+    o += L"## Programmi installati\n\n";
+    if (!in.programs) {
+        o += L"Non letti.\n\n";
+        return;
+    }
+    if (!in.programs_error.empty())
+        o += L"Attenzione: " + in.programs_error + L"\n\n";
+    uint64_t total = 0;
+    int store = 0;
+    for (const auto& p : *in.programs) {
+        total += p.size_known ? p.size : 0;
+        store += p.kind == ProgramKind::Store ? 1 : 0;
+    }
+    o += std::format(L"{} programmi (di cui {} app dello Store) · occupano almeno {}. Si disinstallano solo dall'app, con conferma.\n\n",
+                     in.programs->size(), store, fmt::bytes(total));
+    o += L"| Programma | Editore | Versione | Installato | Dimensione | Tipo | Si toglie | Id |\n|---|---|---|---|---|---|---|---|\n";
+    for (const auto& p : *in.programs) {
+        const std::wstring kind = p.kind == ProgramKind::Store ? (p.store_app ? L"App dello Store" : L"Pacchetto") : L"Programma";
+        const std::wstring can = p.can_uninstall ? (p.warning.empty() ? L"sì" : L"sì, con avviso") : L"no";
+        o += L"| " + cell(p.name) + L" | " + cell(p.publisher) + L" | " + cell(p.version) + L" | " + cell(p.install_date) + L" | " +
+             (p.size_known ? fmt::bytes(p.size) : L"") + L" | " + kind + L" | " + can + L" | " + cell(p.id) + L" |\n";
+    }
+    o += L"\n";
+}
+
+json j_programs(const ReportInput& in)
+{
+    json items = json::array();
+    if (in.programs)
+        for (const auto& p : *in.programs)
+            items.push_back({ { "id", u8(p.id) },
+                              { "name", u8(p.name) },
+                              { "publisher", u8(p.publisher) },
+                              { "version", u8(p.version) },
+                              { "installed", u8(p.install_date) },
+                              { "size", p.size_known ? json(p.size) : json(nullptr) },
+                              { "store", p.kind == ProgramKind::Store },
+                              { "store_app", p.store_app },
+                              { "can_uninstall", p.can_uninstall },
+                              { "warning", u8(p.warning) },
+                              { "location", u8(p.location) } });
+    return { { "read", in.programs.has_value() }, { "error", u8(in.programs_error) }, { "items", std::move(items) } };
+}
+
 json j_catalog(const ReportInput& in)
 {
     json items = json::array();
@@ -651,6 +697,8 @@ std::string report_markdown(const ReportInput& in, const std::wstring& section)
         md_catalog(o, in);
     if (wants(section, L"avvio"))
         md_startup(o, in);
+    if (wants(section, L"programmi"))
+        md_programs(o, in);
     if (wants(section, L"spazio"))
         md_space(o, s);
     if (wants(section, L"pulizia"))
@@ -693,6 +741,8 @@ std::string report_json(const ReportInput& in, const std::wstring& section)
         j["catalog"] = j_catalog(in);
     if (wants(section, L"avvio"))
         j["startup"] = j_startup(in);
+    if (wants(section, L"programmi"))
+        j["programs"] = j_programs(in);
     if (wants(section, L"spazio"))
         j["space"] = j_space(s);
     if (wants(section, L"pulizia"))

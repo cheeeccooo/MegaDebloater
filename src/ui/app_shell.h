@@ -7,6 +7,7 @@
 #include "core/tweaks/catalog.h"
 #include "core/tweaks/setup_actions.h"
 #include "ui/mail_runner.h"
+#include "ui/programs_runner.h"
 #include "ui/tweak_runner.h"
 #include "platform/elevation.h"
 
@@ -41,7 +42,7 @@ class CleanupRunner;
 class AppShell {
 public:
     AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail,
-             TweakRunner& tweaks);
+             TweakRunner& tweaks, ProgramsRunner& programs);
     void draw();
     void select(Section s) { current_ = s; }
     // For --screenshot: open the first group of each page so the captures show the details too.
@@ -97,6 +98,11 @@ private:
     void poll_mail();
     void draw_mail_connect_card(const MailState& s);
     bool save_mail_settings(const std::wstring& what);  // after a change of the blocked senders
+
+    // Programmi (page_programs.cpp).
+    void poll_programs();
+    void draw_programs_page();
+    void draw_updates_tab();
 
     // Debloat (page_debloat.cpp); fixes of Sistema, dialogs and results (page_tweaks.cpp).
     void poll_tweaks();
@@ -192,6 +198,25 @@ private:
     bool tweak_advanced_ack_ = false;
     bool show_tweak_result_ = false;
     int sleep_choice_ = -1, display_choice_ = -1;
+
+    // Programmi.
+    ProgramsRunner& programs_;
+    int programs_tab_ = 0;
+    char programs_filter_[128] = {};
+    int programs_sort_ = 0;  // Dimensione, Nome, Data
+    std::optional<Program> programs_pending_;  // the one being confirmed or uninstalled
+    bool programs_confirm_ = false;
+    bool programs_restore_dialog_ = false;
+    bool show_uninstall_result_ = false;
+    unsigned programs_uninstalls_seen_ = 0;
+    std::vector<WingetUpgrade> programs_upgrade_pending_;
+    bool programs_upgrade_confirm_ = false;
+    bool show_upgrade_result_ = false;
+    unsigned programs_upgrades_seen_ = 0;
+    std::set<std::wstring> leftovers_unchecked_;  // paths the user does not want removed
+    bool leftovers_confirm_ = false;
+    bool show_leftover_result_ = false;
+    unsigned programs_leftovers_seen_ = 0;
 };
 
 } // namespace md::ui

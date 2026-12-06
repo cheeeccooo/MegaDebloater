@@ -332,3 +332,18 @@ TEST_CASE("atomic write and read back")
     CHECK(bytes == "{\"a\":2}");
     CHECK_FALSE(present(tmp.path / L"settings.json.tmp"));
 }
+
+TEST_CASE("fileops: leftovers inside Program Files, never Program Files itself")
+{
+    const wchar_t* pf = _wgetenv(L"ProgramFiles");
+    REQUIRE(pf != nullptr);
+    const std::filesystem::path root(pf);
+    CHECK_FALSE(protected_reason(root / L"Programma", TargetKind::Folder).empty());
+    CHECK(protected_reason(root / L"Programma", TargetKind::Folder, true).empty());
+    CHECK(protected_reason(root / L"Editore" / L"Programma", TargetKind::Folder, true).empty());
+    CHECK_FALSE(protected_reason(root, TargetKind::Folder, true).empty());
+    CHECK_FALSE(protected_reason(root / L"Common Files", TargetKind::Folder, true).empty());
+    const wchar_t* windir = _wgetenv(L"windir");
+    REQUIRE(windir != nullptr);
+    CHECK_FALSE(protected_reason(std::filesystem::path(windir) / L"System32" / L"x", TargetKind::Folder, true).empty());
+}

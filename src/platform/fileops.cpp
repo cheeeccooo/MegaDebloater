@@ -84,6 +84,7 @@ std::wstring known_folder(REFKNOWNFOLDERID id)
 
 struct ProtectedFolders {
     std::vector<std::wstring> inside;  // nothing inside these is ever touched
+    std::vector<std::wstring> program_files;  // the part of `inside` a leftover may be in
     std::vector<std::wstring> exact;   // these folders themselves are never deleted nor emptied
     std::wstring users;                // C:\Users: its direct children are profiles
 };
@@ -108,6 +109,9 @@ const ProtectedFolders& protected_folders()
                 f.exact.push_back(s);
         }
         f.exact.insert(f.exact.end(), f.inside.begin(), f.inside.end());
+        for (const auto& s : { known_folder(FOLDERID_ProgramFiles), known_folder(FOLDERID_ProgramFilesX86) })
+            if (!s.empty())
+                f.program_files.push_back(s);
         f.users = known_folder(FOLDERID_UserProfiles);
         return f;
     }();
@@ -120,12 +124,25 @@ std::wstring parent_of(const std::wstring& normalized)
     return slash == std::wstring::npos ? std::wstring() : normalized.substr(0, slash);
 }
 
-bool is_protected_folder(const std::wstring& normalized)
+// Leftovers of an uninstalled program may sit inside Program Files (never Program Files itself).
+bool inside_protected(const ProtectedFolders& f, const std::wstring& normalized, bool program_files_allowed)
+{
+    for (const auto& p : f.inside) {
+        if (!within(normalized, p))
+            continue;
+        if (program_files_allowed && !same(normalized, p) &&
+            std::any_of(f.program_files.begin(), f.program_files.end(), [&](const std::wstring& pf) { return same(pf, p); }))
+            continue;
+        return true;
+    }
+    return false;
+}
+
+bool is_protected_folder(const std::wstring& normalized, bool program_files_allowed = false)
 {
     const ProtectedFolders& f = protected_folders();
-    for (const auto& p : f.inside)
-        if (within(normalized, p))
-            return true;
+    if (inside_protected(f, normalized, program_files_allowed))
+        return true;
     for (const auto& p : f.exact)
         if (same(normalized, p))
             return true;
@@ -437,7 +454,7 @@ public:
                     empty = false;
                 continue;
             }
-            if (depth >= kMaxDepth || is_protected_folder(full)) {
+            if (depth >= kMaxDepth || is_protected_folder(full, ctx_.allow_inside_program_files)) {
                 error(full, ERROR_CANT_ACCESS_FILE);
                 empty = false;
                 continue;
@@ -473,7 +490,7 @@ private:
 DeleteStats run(const DeleteTarget& t, const DeleteContext& ctx, bool really)
 {
     Walker w(ctx, t.min_age_seconds, really);
-    const std::wstring reason = protected_reason(t.path, t.kind);
+    const std::wstring reason = protected_reason(t.path, t.kind, ctx.allow_inside_program_files);
     if (!reason.empty()) {
         w.stats.refused = reason;
         return w.stats;
@@ -568,6 +585,11 @@ DeleteStats delete_target(const DeleteTarget& target, const DeleteContext& conte
 
 std::wstring protected_reason(const std::filesystem::path& path, TargetKind kind)
 {
+    return protected_reason(path, kind, false);
+}
+
+std::wstring protected_reason(const std::filesystem::path& path, TargetKind kind, bool inside_program_files_allowed)
+{
     if (!path.is_absolute())
         return L"il percorso non è completo";
     const std::wstring n = normalize(path);
@@ -577,7 +599,7 @@ std::wstring protected_reason(const std::filesystem::path& path, TargetKind kind
         return L"è la radice di un disco";
     const ProtectedFolders& f = protected_folders();
     for (const auto& p : f.inside)
-        if (within(n, p))
+        if (within(n, p) && inside_protected(f, n, inside_program_files_allowed))
             return L"è una cartella di sistema protetta (" + p + L")";
     for (const auto& p : f.exact)
         if (same(n, p))

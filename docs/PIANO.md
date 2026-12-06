@@ -311,13 +311,17 @@ Regole:
 ### 5.4 Programmi
 
 - **Installati**:
-  - fonti: chiavi Uninstall in `HKLM` e `HKCU` (incluso `WOW6432Node`) più i pacchetti AppX dell'utente;
-  - dimensione da `EstimatedSize` o calcolata sulla cartella;
-  - disinstallazione con `QuietUninstallString`/`UninstallString` (o `RemovePackageAsync` per AppX);
-  - etichetta "App dello Store".
+  - fonti: chiavi Uninstall in `HKLM` e `HKCU` (incluso `WOW6432Node`) più i pacchetti AppX dell'utente; nascosti i componenti di Windows (`SystemComponent`), gli aggiornamenti (`ParentKeyName`), i framework e i pacchetti di sistema;
+  - dimensione da `EstimatedSize` o calcolata sulla cartella (quella dichiarata o, se manca, quella del programma di disinstallazione);
+  - etichetta "App dello Store"; ricerca, ordinamento per Dimensione/Nome/Data;
+  - non si tolgono da qui: App Installer e il sorgente di winget, Sicurezza di Windows, codec, runtime, componenti della shell, WebView2; Edge e OneDrive solo dal livello Avanzato di Debloat. Runtime (Visual C++, .NET) e driver: avviso nella conferma.
+- **Disinstallazione completa, per tutto il PC** (decisione di dicembre 2026), sempre dopo conferma e punto di ripristino verificato (5.9):
+  - programmi classici: si apre il loro programma di disinstallazione (`UninstallString`; per Windows Installer `MsiExec /X{codice}`), l'app aspetta che finiscano lui e i processi che avvia (Job object), poi controlla che la chiave Uninstall sia sparita;
+  - **residui**: poi cerca, in sola lettura, la cartella di installazione rimasta, le cartelle con il nome esatto del programma (anche sotto quella dell'editore) in Program Files, ProgramData e nell'AppData di **tutti i profili**, e le chiavi con lo stesso nome in `SOFTWARE` della macchina e degli utenti collegati. Mai nomi generici, mai cartelle che contengono un altro programma installato o stanno dentro la sua cartella. L'elenco, con le dimensioni e una casella per voce, si conferma a parte: le cartelle si cancellano con il motore della Pulizia (file in uso saltati, collegamenti non seguiti), le chiavi finiscono prima in un file di ripristino;
+  - app dello Store: tolte **per tutti gli utenti** (`RemoveForAllUsers`, ogni versione installata) e **de-provisioning** (`DeprovisionPackageForAllUsersAsync`), così non tornano per gli account nuovi né con gli aggiornamenti di Windows; Windows cancella anche i loro dati.
 - **Aggiornamenti**:
-  - `winget upgrade` (API COM di WinGet se pratica, altrimenti analisi dell'output);
-  - aggiornamento singolo o di tutti, con avanzamento.
+  - `winget upgrade`, solo quando si preme «Cerca aggiornamenti» (niente rete in background); la tabella si legge dalle posizioni delle colonne sopra la riga di trattini, perché le intestazioni sono nella lingua di Windows;
+  - aggiornamento singolo o di tutti, con conferma e avanzamento (`--exact --silent`, accordi accettati); App Installer per ultimo, perché è winget stesso.
 - I programmi all'avvio sono nella sezione **Debloat**, scheda **Avvio** (5.7).
 - Avviso "N app arrivate con Windows si possono togliere" collegato al catalogo (5.7).
 

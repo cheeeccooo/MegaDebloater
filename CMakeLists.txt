@@ -65,6 +65,7 @@ add_library(md_core STATIC
     src/core/mail/imap.cpp
     src/core/mail/store.cpp
     src/core/nvidia.cpp
+    src/core/programs.cpp
     src/core/reference.cpp
     src/core/report.cpp
     src/core/settings_link.cpp
@@ -74,9 +75,11 @@ add_library(md_core STATIC
     src/core/tweaks/catalog.cpp
     src/core/tweaks/engine.cpp
     src/core/tweaks/model.cpp
+    src/core/tweaks/restore_point.cpp
     src/core/tweaks/restore_file.cpp
     src/core/tweaks/setup_actions.cpp
     src/core/tweaks/startup.cpp
+    src/core/winget.cpp
     src/platform/console.cpp
     src/platform/change_watch.cpp
     src/platform/crypto.cpp
@@ -89,6 +92,7 @@ add_library(md_core STATIC
     src/platform/tls.cpp
     src/platform/power.cpp
     src/platform/process.cpp
+    src/platform/programs.cpp
     src/platform/registry.cpp
     src/platform/restore.cpp
     src/platform/services.cpp
@@ -97,9 +101,10 @@ add_library(md_core STATIC
     src/platform/system.cpp
     src/platform/system_ops.cpp
     src/platform/wifi.cpp
+    src/platform/winget.cpp
     src/platform/wmi.cpp)
 target_include_directories(md_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi)
+target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi windowsapp)
 
 # ---------------------------------------------------------------- app
 add_executable(MegaDebloater WIN32
@@ -114,6 +119,8 @@ add_executable(MegaDebloater WIN32
     src/ui/page_health.cpp
     src/ui/page_mail.cpp
     src/ui/page_overview.cpp
+    src/ui/page_programs.cpp
+    src/ui/programs_runner.cpp
     src/ui/page_setup.cpp
     src/ui/page_debloat.cpp
     src/ui/page_tweaks.cpp
@@ -137,8 +144,10 @@ add_executable(MegaDebloater_tests
     tests/test_health.cpp
     tests/test_log.cpp
     tests/test_mail.cpp
+    tests/test_programs.cpp
     tests/test_strings.cpp
-    tests/test_tweaks.cpp)
+    tests/test_tweaks.cpp
+    tests/test_winget.cpp)
 target_include_directories(MegaDebloater_tests SYSTEM PRIVATE third_party/doctest/include)
 target_link_libraries(MegaDebloater_tests PRIVATE md_core)
 target_compile_definitions(MegaDebloater_tests PRIVATE MD_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

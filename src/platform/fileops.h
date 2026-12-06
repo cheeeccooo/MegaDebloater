@@ -38,6 +38,9 @@ struct DeleteContext {
     // with BackupPrivileges) and delete the junction and link entries themselves, never what they point to.
     bool backup_semantics = false;
     bool remove_link_entries = false;
+    // Leftovers of a program just uninstalled (plan, 5.4): folders inside Program Files may be
+    // removed; Program Files and Common Files themselves never.
+    bool allow_inside_program_files = false;
     // Called every few hundred files with the running totals.
     std::function<void(uint64_t files, uint64_t bytes)> on_progress;
 };
@@ -72,6 +75,8 @@ DeleteStats delete_target(const DeleteTarget& target, const DeleteContext& conte
 // last four; ProgramData, Users, profiles, AppData roots and personal folders; for whole folders,
 // also any folder that contains one of these.
 std::wstring protected_reason(const std::filesystem::path& path, TargetKind kind);
+// Same, with the folders inside Program Files allowed (leftovers of an uninstalled program).
+std::wstring protected_reason(const std::filesystem::path& path, TargetKind kind, bool inside_program_files_allowed);
 
 // Case-insensitive: is `path` equal to `folder` or inside it? Both must be absolute.
 bool path_within(const std::filesystem::path& path, const std::filesystem::path& folder);
