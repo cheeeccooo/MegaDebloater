@@ -94,4 +94,7 @@ bool expandable_row(const char* id, const ImVec4& dot, const char* title, const 
 // Heading for a block inside an expanded row ("Cosa significa").
 void small_heading(const char* text);
 
+// Small rounded label (small font, tinted background) drawn at `pos` with the draw list; returns its width.
+float draw_badge(ImVec2 pos, const char* text, const ImVec4& color);
+
 } // namespace md::ui

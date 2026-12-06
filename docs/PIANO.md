@@ -165,8 +165,8 @@ L'app di riferimento ha una "versione semplice" (finestra stretta con un riassun
   - dischi: `IOCTL_STORAGE_QUERY_PROPERTY`;
   - pacchetti AppX: **C++/WinRT** `PackageManager`; per i pacchetti "provisioned" PowerShell nascosto;
   - HTTPS: **WinHTTP**;
-  - listener OAuth: **Winsock**;
-  - cifratura dei token: **DPAPI**.
+  - IMAP su TLS (Posta): **Winsock** + **Schannel**;
+  - cifratura delle password per le app: **DPAPI**.
 - **Librerie esterne (decise)**, copiate in `third_party/` con versione fissata, niente package manager:
   - **Dear ImGui** (backend `imgui_impl_win32` + `imgui_impl_dx11`);
   - **nlohmann/json**;
@@ -232,7 +232,7 @@ MegaDebloater/
 │   │   ├── tweaks            (catalogo + motore di applicazione e annullamento)
 │   │   ├── history           (cronologia + snapshot)
 │   │   ├── report            (rapporto per Claude Code, sezione 6)
-│   │   └── mail              (Gmail: OAuth multi-casella, analisi intestazioni, disiscrizione)
+│   │   └── mail              (Gmail via IMAP multi-casella, analisi intestazioni, disiscrizione)
 │   └── platform/             (wrapper: registro, WMI, eventi, processi, HTTP, DPAPI)
 ├── data/catalog.json         (incorporato nell'exe come risorsa)
 ├── tests/                    (doctest: parser, classificatore eventi, motore tweak con registro finto)
@@ -246,7 +246,7 @@ MegaDebloater/
   - All'avvio senza argomenti l'exe controlla se è elevato; se non lo è, si rilancia con `ShellExecuteEx` + `runas` ed esce.
   - Così la modalità rapporto (`--report`, sezione 6) gira senza elevazione e Claude Code la può lanciare senza finestre UAC.
 - **Portabilità**:
-  - i dati stanno **solo** in `MegaDebloater_data\` accanto all'exe: `history.json`, `settings.json`, `reference.json`, `logs\`, `mail\` con client OAuth e token cifrati DPAPI, `claude\`;
+  - i dati stanno **solo** in `MegaDebloater_data\` accanto all'exe: `history.json`, `settings.json`, `reference.json`, `logs\`, `mail\` con le password per le app cifrate DPAPI, `claude\`;
   - se la cartella non è scrivibile, l'app lo dice all'avvio e chiede di spostare l'exe: nessuna cartella di riserva;
   - nessuna scrittura nel registro per le impostazioni dell'app.
 - **Rete**: nessuna connessione automatica. Solo winget, Gmail e link aperti nel browser, sempre su azione dell'utente.
@@ -507,55 +507,37 @@ Sempre visibile, in un gruppo separato con badge rosso "Avanzato". Le voci non s
 
 La sezione Posta è **sempre presente** nella barra laterale e deve essere **semplice da configurare** su qualsiasi PC.
 
-**Configurazione guidata al primo avvio della sezione.** Ogni utente usa **il proprio client OAuth** nel proprio progetto Google Cloud: nell'exe non c'è nessun client di Francesco, quindi chi riceve l'app non dipende da lui. La guida è una procedura a passi dentro l'app:
+**Collegamento semplice (deciso, dicembre 2026): IMAP con una password per le app.** Niente progetto Google Cloud né client OAuth: si collega una casella in un paio di minuti, senza scadenze.
 
-1. **Crea il progetto**: pulsante che apre la Google Cloud Console sulla creazione progetto; nome suggerito "MegaDebloater".
-2. **Attiva la Gmail API**: pulsante che apre la pagina della Gmail API nella Libreria.
-3. **Configura la schermata di consenso** (Google Auth Platform):
-   - tipo **Esterno**;
-   - nome dell'app ed email;
-   - aggiungere sé stessi come **utente di prova**.
-4. **Crea il client OAuth**: tipo **App desktop**, poi scarica il file JSON.
-5. **Carica il file nell'app**: selezione del `client_secret_*.json` scaricato. L'app lo controlla e lo salva cifrato in `MegaDebloater_data\mail\`.
-6. **Collega la casella**: si apre il browser, si accetta, si torna all'app. Google mostrerà "App non verificata": è normale per un'app personale; si prosegue con "Avanzate" → "Vai a MegaDebloater".
+Per aggiungere una casella l'app mostra tre passi brevi, con i testi nel catalogo (si correggono senza toccare il codice):
 
-Per ogni passo:
+1. **Verifica in 2 passaggi attiva** sull'account Google (pulsante che apre la pagina): senza, Google non permette le password per le app.
+2. **Crea la password per le app**: pulsante che apre `myaccount.google.com/apppasswords`; nome "MegaDebloater"; Google mostra un codice di 16 lettere.
+3. **Inserisci indirizzo e codice** nell'app (gli spazi del codice si ignorano). L'app prova subito l'accesso e salva il codice cifrato.
 
-- testo breve con quello che si deve vedere;
-- pulsante "Apri la pagina";
-- casella "Fatto".
-
-Le schermate della Console cambiano spesso: i testi della guida stanno nel catalogo e si correggono senza toccare il codice. La guida resta riapribile da Impostazioni.
-
-**Scadenza dei 7 giorni.**
-
-- Finché il progetto Google è in stato **Testing**, i token scadono dopo 7 giorni. L'app se ne accorge e chiede di ricollegare la casella con un clic.
-- La guida spiega l'alternativa: **pubblicare l'app** ("In produzione") senza verifica.
-  - È consentito per uso personale, sotto i 100 utenti, con la schermata "App non verificata".
-  - Elimina la scadenza dei 7 giorni.
-  - Se la Console non permette di pubblicare (pulsante disattivato), si resta in Testing.
-- Gli account Google Workspace (es. università) possono bloccare le app non verificate: se succede, l'app lo spiega con il messaggio d'errore di Google.
+- Se Google rifiuta l'accesso (password revocata o cambiata), l'app lo dice e chiede un nuovo codice per quella casella.
+- Se IMAP è disattivato nelle impostazioni di Gmail, l'app lo spiega con il link alla pagina giusta.
+- Gli account Google Workspace (es. università) possono non permettere le password per le app: l'app riporta il messaggio di Google.
 
 **Più caselle Gmail.**
 
-- Ogni casella ha il proprio token cifrato con DPAPI.
+- Ogni casella ha la propria password per le app cifrata con DPAPI.
 - Un selettore in alto sceglie una casella o "Tutte le caselle".
-- Si aggiungono e si scollegano dalla sezione stessa o da Impostazioni.
+- Si aggiungono e si scollegano dalla sezione stessa o da Impostazioni. Scollegare cancella il codice dal PC; l'app ricorda di revocarlo anche su `myaccount.google.com/apppasswords`.
 
-**Collegamento tecnico.** OAuth per app desktop con PKCE, redirect `http://127.0.0.1:<porta>` con listener Winsock, chiamate REST con WinHTTP.
+**Collegamento tecnico.** IMAP su TLS (`imap.gmail.com:993`) con Winsock e Schannel, certificato verificato da Windows. Estensioni Gmail: `X-GM-RAW` per la ricerca e le schede.
 
-**Permessi richiesti:**
+**Cosa legge l'app:**
 
-- `gmail.readonly` per l'analisi: solo `format=metadata` con `From`, `Subject`, `Date`, `List-Unsubscribe`, `List-Unsubscribe-Post` ed etichette, **mai il corpo**;
-- `gmail.modify` per il Cestino;
-- `gmail.settings.basic` per Blocca (crea un filtro Gmail);
-- niente `gmail.send`.
+- solo le intestazioni `From`, `Subject`, `List-Unsubscribe`, `List-Unsubscribe-Post` (con `BODY.PEEK`, che non segna le mail come lette), dimensione, data, stato letto/non letto e scheda: **mai il corpo**;
+- l'analisi apre "Tutti i messaggi" in sola lettura (`EXAMINE`);
+- l'app non invia mail.
 
 **Analisi:**
 
-- raggruppa per mittente: mail aperte (senza etichetta `UNREAD`), ultima mail, dimensione, scheda (Principale, Promozioni, Aggiornamenti);
-- periodo 3/6/12 mesi, massimo 5.000 mail per casella;
-- richieste in batch, entro i limiti di quota.
+- raggruppa per mittente: mail aperte (con il flag `\Seen`), ultima mail, dimensione, scheda (Principale, Promozioni, Aggiornamenti, Social, Forum);
+- periodo 3/6/12 mesi, massimo 5.000 mail per casella (le più recenti);
+- intestazioni lette a blocchi di 500 mail.
 
 **Disiscrizione:**
 
@@ -564,7 +546,11 @@ Le schermate della Console cambiano spesso: i testi della guida stanno nel catal
 - mai link non HTTPS;
 - conferma con l'elenco dei metodi.
 
-**Azioni:** Nel cestino (reversibile 30 giorni), Blocca (filtro Gmail), "Scollega la casella".
+**Azioni:**
+
+- **Nel cestino**: sposta nel Cestino di Gmail le mail del mittente trovate nel periodo analizzato (recuperabili per 30 giorni).
+- **Blocca**: con IMAP non si creano filtri Gmail. L'app ricorda i mittenti bloccati; dopo ogni analisi, se ci sono loro mail nuove, propone di spostarle nel cestino (sempre con conferma). Per un blocco anche ad app chiusa, un pulsante apre in Gmail la ricerca del mittente, da cui si crea il filtro.
+- **Scollega la casella**.
 
 ### 5.9 Cronologia, annullamento e punti di ripristino
 
@@ -579,7 +565,7 @@ Le schermate della Console cambiano spesso: i testi della guida stanno nel catal
 
 - Percorsi esclusi dalla pulizia.
 - Categorie selezionate di default.
-- Caselle Gmail collegate (aggiungi, scollega) e client OAuth caricato (sostituisci), guida della Posta riapribile.
+- Caselle Gmail collegate (aggiungi, scollega, nuovo codice) e mittenti bloccati (togli).
 - Versione dell'app.
 
 **Nessun** promemoria, attività pianificata, avvio automatico, notifica o aggiornamento automatico.
@@ -713,7 +699,7 @@ Escluse su richiesta di Francesco:
 | **M0 Base** | Progetto CMake + Ninja con MSVC, finestra Win32 + DX11 + ImGui, font con riserva, tema scuro, DPI, barra laterale con le sezioni vuote, rilancio elevato all'avvio, cartella dati accanto all'exe (errore chiaro se non scrivibile), log, versione | Un solo exe che si avvia all'istante con un solo UAC, è nitido su ogni DPI e a riposo non usa CPU |
 | **M1 Lettura + rapporto** | Panoramica con dischi, Salute (errori raggruppati, dischi, sicurezza, attivazione, BitLocker), controllo capillare di Primo avvio in sola lettura, riferimento (salva e confronta), `--report` in md e json | Sul PC di Francesco i dati sono corretti (7800X3D, RTX 5060 Ti PCIe 5.0 x8, 32 GB a 6400 in dual channel, Netac NVMe PCIe 4.0 x4, LAN 2.5 Gbps, 160 Hz in DisplayPort, Kernel-Power 41 e disk 51 USB innocui). Salvato il riferimento, il confronto dice "Tutto come previsto". Claude Code lancia `--report` e legge il risultato senza UAC. |
 | **M2 Pulizia** | Categorie della 5.2 compresi browser rilevati e cache conda/pip/npm, calcolo dimensioni, anteprima, esecuzione, riepilogo, Cestino a parte, cronologia | Libera spazio senza errori, salta i file in uso, i numeri prima e dopo tornano |
-| **M3 Posta** | Configurazione guidata con client OAuth proprio, modulo Gmail multi-casella della 5.8 | Seguendo solo la guida dell'app, da un progetto Google nuovo si arriva alla casella collegata. Due caselle collegate; analisi di 1 anno, one-click, Cestino e Blocca funzionano; il nuovo accesso dopo i 7 giorni richiede un clic |
+| **M3 Posta** | Collegamento IMAP con password per le app, modulo Gmail multi-casella della 5.8 | Seguendo solo i passi dell'app si collega una casella in pochi minuti. Due caselle collegate; analisi di 1 anno, one-click, Cestino e Blocca funzionano; un codice revocato viene segnalato e si sostituisce dalla pagina |
 | **M4 Configura** | Motore tweak con snapshot e annullamento, punto di ripristino verificato (5.9), voci applicabili di Primo avvio, catalogo completo con livello Avanzato | Ogni voce si applica e si annulla tornando esattamente allo stato precedente (test con registro finto + prova sul PC reale, una voce alla volta, con punto di ripristino verificato) |
 | **M5 Programmi** | Installati con disinstallazione, Avvio reversibile, Aggiornamenti via winget, rimozione app del catalogo e reinstallazione | Disinstalla, aggiorna, riattiva le voci di avvio; un'app tolta si reinstalla |
 | **M6 Rifinitura** | Spazio, Impostazioni, pulsante "Chiedi a Claude", flusso "Ripulisci la NVIDIA App con Claude" (6.3), README d'uso | "Chiedi a Claude" apre Claude Code con la domanda giusta; senza Claude Code rimanda alla pagina di installazione |

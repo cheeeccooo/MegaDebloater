@@ -3,6 +3,10 @@
 #include "platform/strings.h"
 #include "ui/analysis_runner.h"
 #include "ui/cleanup_runner.h"
+#include "ui/mail_runner.h"
+#include "core/format.h"
+
+#include <map>
 #include "ui/fonts.h"
 #include "ui/theme.h"
 
@@ -115,6 +119,68 @@ HRESULT capture(ID3D11DeviceContext* context, Target& t, const std::filesystem::
 
 std::wstring hr_text(HRESULT hr) { return std::format(L"0x{:08X}", static_cast<unsigned>(hr)); }
 
+// Fictitious boxes and senders (example.com) to show the Posta results without touching any real box.
+MailState demo_mail_state()
+{
+    using namespace md::mail;
+    MailState s;
+    const int64_t now_ms = (fmt::now_utc_ticks() - 116444736000000000LL) / 10'000;
+    const int64_t day = 86'400'000LL;
+    struct Demo {
+        const char* account;
+        const char* from;
+        int count, unread;
+        uint64_t bytes;
+        int days_ago;
+        const char* labels;
+        const char* unsub;
+        const char* post;
+    };
+    const Demo demo[] = {
+        { "casella1@example.com", "Negozio Esempio <offerte@negozio.example.com>", 214, 209, 31'000'000, 1, "CATEGORY_PROMOTIONS",
+          "<https://negozio.example.com/u?id=1>, <mailto:esci@negozio.example.com>", "List-Unsubscribe=One-Click" },
+        { "casella1@example.com", "Rete Sociale <notifiche@social.example.org>", 160, 151, 12'000'000, 0, "CATEGORY_SOCIAL",
+          "<https://social.example.org/unsub>", "" },
+        { "casella1@example.com", "Banca Esempio <avvisi@banca.example.net>", 96, 3, 4'000'000, 2, "CATEGORY_UPDATES", "", "" },
+        { "casella1@example.com", "Notizie del Giorno <newsletter@notizie.example.com>", 330, 322, 58'000'000, 0, "CATEGORY_UPDATES",
+          "<https://notizie.example.com/stop>", "List-Unsubscribe=One-Click" },
+        { "casella1@example.com", "Mario Rossi <mario.rossi@example.com>", 41, 0, 9'000'000, 5, "", "", "" },
+        { "casella2@example.com", "Viaggi Esempio <promo@viaggi.example.com>", 120, 120, 22'000'000, 3, "CATEGORY_PROMOTIONS",
+          "<mailto:unsubscribe@viaggi.example.com>", "" },
+        { "casella2@example.com", "Corso Online <info@corso.example.org>", 58, 40, 6'500'000, 12, "CATEGORY_PROMOTIONS",
+          "<https://corso.example.org/esci>", "List-Unsubscribe=One-Click" },
+        { "casella2@example.com", "Associazione Esempio <segreteria@associazione.example.org>", 22, 2, 3'000'000, 20, "", "", "" },
+    };
+    std::map<std::string, std::vector<MessageMeta>> by_account;
+    int n = 0;
+    for (const Demo& d : demo) {
+        for (int i = 0; i < d.count; ++i) {
+            MessageMeta m;
+            m.id = std::to_string(++n);
+            m.from = d.from;
+            m.internal_ms = now_ms - (d.days_ago + i) * day / 2;
+            m.size = d.bytes / static_cast<uint64_t>(d.count);
+            m.subject = i == 0 ? "Le novità di questa settimana" : "Messaggio";
+            if (*d.labels)
+                m.labels.push_back(d.labels);
+            if (i < d.unread)
+                m.labels.push_back("UNREAD");
+            m.list_unsubscribe = d.unsub;
+            m.list_unsubscribe_post = d.post;
+            by_account[d.account].push_back(std::move(m));
+        }
+    }
+    for (auto& [account, messages] : by_account) {
+        Account a;
+        a.email = account;
+        a.connected_at = fmt::now_utc_ticks() - 3LL * 86'400 * 10'000'000;
+        s.accounts.push_back(a);
+        s.analyses[account] = std::make_shared<AccountAnalysis>(summarize(account, 12, messages));
+    }
+    s.done[{ "casella1@example.com", "newsletter@notizie.example.com" }].unsubscribed = true;
+    return s;
+}
+
 } // namespace
 
 ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::vector<int>& scales_percent,
@@ -151,7 +217,8 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
     runner.set_result(std::move(analysis));
     CleanupRunner cleanup_runner(CleanupPaths::from_system());
     cleanup_runner.set_scan(std::move(cleanup));
-    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system());
+    MailRunner mail_runner(info.data_dir);  // empty: the first Posta capture shows the guide
+    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner);
     shell.expand_examples();
     const ImVec4 bg = color::kBackground;
     const float clear[4] = { bg.x, bg.y, bg.z, 1.0f };
@@ -174,8 +241,15 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         }
 
         apply_theme(scale);
-        for (int i = 0; i < kSectionCount && result.error.empty(); ++i) {
-            const auto section = static_cast<Section>(i);
+        mail_runner.set_state({});
+        // Every page, then the Posta again with fictitious results.
+        for (int i = 0; i <= kSectionCount && result.error.empty(); ++i) {
+            const bool mail_demo = i == kSectionCount;
+            const auto section = mail_demo ? Section::Mail : static_cast<Section>(i);
+            if (mail_demo) {
+                mail_runner.set_state(demo_mail_state());
+                shell.expand("mail:casella1@example.com|offerte@negozio.example.com");
+            }
             shell.select(section);
             for (int frame = 0; frame < kFramesPerPage; ++frame) {
                 io.DisplaySize = { static_cast<float>(width), static_cast<float>(height) };
@@ -191,7 +265,7 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
                 ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
             }
             const std::filesystem::path file =
-                folder / std::format(L"{:02}_{}.png", i + 1, to_wide(section_slug(section)));
+                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : L"");
             if (FAILED(hr = capture(context.get(), target, file))) {
                 result.error = L"Impossibile salvare " + file.wstring() + L" (" + hr_text(hr) + L").";
                 break;

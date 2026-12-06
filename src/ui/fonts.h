@@ -8,11 +8,11 @@ namespace md::ui {
 
 // Base sizes in pixels at 96 DPI; ImGui applies style.FontScaleDpi on top.
 namespace font_size {
-inline constexpr float kSmall = 13.0f;
-inline constexpr float kBody = 15.0f;
-inline constexpr float kSubtitle = 18.0f;
-inline constexpr float kTitle = 28.0f;
-inline constexpr float kBigNumber = 36.0f;
+inline constexpr float kSmall = 14.0f;
+inline constexpr float kBody = 16.0f;
+inline constexpr float kSubtitle = 19.0f;
+inline constexpr float kTitle = 30.0f;
+inline constexpr float kBigNumber = 38.0f;
 } // namespace font_size
 
 struct Fonts {

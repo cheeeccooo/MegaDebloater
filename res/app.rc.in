@@ -6,6 +6,9 @@
 
 1 ICON "@MD_ICON_PATH@"
 
+// Catalog (guide texts of the Posta section; tweaks from M4).
+CATALOG RCDATA "@MD_CATALOG_PATH@"
+
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION MD_VER_NUM
  PRODUCTVERSION MD_VER_NUM

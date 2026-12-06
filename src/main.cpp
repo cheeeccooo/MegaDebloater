@@ -17,6 +17,7 @@
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
 #include "ui/cleanup_runner.h"
+#include "ui/mail_runner.h"
 #include "ui/main_window.h"
 #include "ui/screenshot.h"
 
@@ -256,7 +257,9 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
         const CleanupPaths cleanup_paths = CleanupPaths::from_system();
         ui::AnalysisRunner analysis; // the runners outlive the shell, which draws their results
         ui::CleanupRunner cleanup(cleanup_paths);
-        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths);
+        ui::MailRunner mail(data.root); // reads the encrypted files only: no network until a click
+        mail.reload();
+        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
             // Read-only: the first thing the user sees is the state of the PC and what can be removed.
@@ -270,6 +273,7 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
             });
             result = window.run();
             ui::MainWindow::set_close_guard({});
+            mail.cancel(); // an operation on the mail stops at the next request
         } else {
             message_box(L"Non è stato possibile aprire la finestra di MegaDebloater.\n\nI dettagli sono nel log in:\n" +
                             data.logs.wstring(),

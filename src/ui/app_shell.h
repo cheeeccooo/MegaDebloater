@@ -4,6 +4,8 @@
 #include "core/history.h"
 #include "core/reference.h"
 #include "core/settings.h"
+#include "core/mail/guide.h"
+#include "ui/mail_runner.h"
 #include "platform/elevation.h"
 
 #include <filesystem>
@@ -35,11 +37,12 @@ class CleanupRunner;
 // Sidebar + current page. Pure UI: draws one frame per call.
 class AppShell {
 public:
-    AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths);
+    AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail);
     void draw();
     void select(Section s) { current_ = s; }
     // For --screenshot: open the first group of each page so the captures show the details too.
     void expand_examples();
+    void expand(const std::string& id) { expanded_.insert(id); }
     // Excluded paths of settings.json, for the first cleanup calculation.
     const std::vector<std::filesystem::path>& excluded_paths() const;
     // False while settings.json cannot be read: the excluded paths are unknown.
@@ -73,6 +76,15 @@ private:
     void reload_history();
     std::filesystem::path settings_path() const { return info_.data_dir / kSettingsFileName; }
     std::filesystem::path history_path() const { return info_.data_dir / kHistoryFileName; }
+
+    // Posta and its card in Impostazioni (page_mail.cpp).
+    void draw_mail_page();
+    void draw_mail_results(const MailState& s);
+    void draw_mail_confirmations(const MailState& s, const std::vector<const mail::SenderSummary*>& chosen);
+    void draw_mail_settings_card();
+    void poll_mail();
+    void draw_mail_connect_card(const MailState& s);
+    bool save_mail_settings(const std::wstring& what);  // after a change of the blocked senders
 
     bool is_expanded(const std::string& id) const { return expanded_.count(id) != 0; }
     void toggle(const std::string& id);
@@ -111,6 +123,28 @@ private:
     bool show_cleanup_result_ = false;
     bool confirm_cleanup_ = false;
     bool confirm_recycle_ = false;
+
+    // Posta.
+    enum class MailConfirm { None, Unsubscribe, Trash, Block };
+    MailRunner& mail_;
+    std::optional<mail::Guide> mail_guide_;
+    std::wstring mail_guide_note_;
+    bool mail_adding_ = false;     // the form to add a box is open
+    char mail_email_[256] = {};
+    char mail_password_[64] = {};  // wiped after use
+    unsigned mail_connections_seen_ = 0;
+    bool mail_block_trash_too_ = true;
+    std::wstring mail_message_;
+    std::string mail_account_;  // empty: all the boxes
+    int mail_months_index_ = 2;  // 12 months
+    bool mail_only_subscriptions_ = false;
+    char mail_filter_[128] = {};
+    int mail_sort_ = 0;
+    size_t mail_rows_shown_ = 150;
+    std::set<SenderKey> mail_selected_;
+    MailConfirm mail_confirm_ = MailConfirm::None;
+    std::string mail_disconnect_;
+    unsigned mail_history_seen_ = 0;
 };
 
 } // namespace md::ui

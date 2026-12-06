@@ -22,4 +22,9 @@ std::filesystem::path fonts_directory();
 // Opens a folder in File Explorer.
 bool open_folder(const std::filesystem::path& folder);
 
+// Opens an https page in the default browser. From an elevated process the browser is started
+// through the desktop shell, so it runs with the normal rights of the user (no admin browser).
+// Any other scheme is refused. Needs COM on the calling thread.
+bool open_https_url(const std::wstring& url);
+
 } // namespace md

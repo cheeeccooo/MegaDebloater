@@ -63,13 +63,18 @@ void AppShell::draw_history_page()
             for (const auto& i : e.items) {
                 status_dot(i.ok ? color::kOk : color::kAttention);
                 ImGui::TextUnformatted(u8(i.title).c_str());
-                ImGui::Indent(px(22));
-                text_tertiary(u8(i.detail).c_str());
-                ImGui::Unindent(px(22));
+                if (!i.detail.empty()) {
+                    ImGui::Indent(px(22));
+                    text_tertiary(u8(i.detail).c_str());
+                    ImGui::Unindent(px(22));
+                }
             }
             if (e.free_before && e.free_after)
                 text_tertiary(u8(free_space_change(drive_of(cleanup_paths_.system_drive), e.free_before, e.free_after)).c_str());
-            text_tertiary("I file cancellati non si recuperano.");
+            if (e.section == L"posta")
+                text_tertiary("Le mail nel cestino di Gmail si recuperano da lì per 30 giorni; i filtri si tolgono da Gmail, Impostazioni → Filtri.");
+            else
+                text_tertiary("I file cancellati non si recuperano.");
         }
         ImGui::Unindent(px(22));
         end_card();

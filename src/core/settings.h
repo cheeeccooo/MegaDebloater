@@ -12,9 +12,17 @@ namespace md {
 
 inline constexpr const wchar_t* kSettingsFileName = L"settings.json";
 
+// A sender blocked in one box (plan, 5.8): IMAP cannot create Gmail filters, so the app remembers it
+// and offers to move its new mails to the trash after each analysis.
+struct BlockedSender {
+    std::string account, email;
+    bool operator==(const BlockedSender&) const = default;
+};
+
 struct Settings {
     // The Pulizia never touches these folders nor anything inside them (plan, 5.2).
     std::vector<std::filesystem::path> excluded_paths;
+    std::vector<BlockedSender> blocked_senders;
 };
 
 std::string settings_to_json(const Settings& s);

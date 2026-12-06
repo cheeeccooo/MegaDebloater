@@ -34,21 +34,6 @@ std::string size_text(const CleanupCategory& c)
     return u8(fmt::bytes(c.bytes));
 }
 
-// Small rounded label drawn at `pos`; returns its width.
-float draw_badge(ImVec2 pos, const char* text, const ImVec4& col)
-{
-    ImGui::PushFont(nullptr, font_size::kSmall);
-    const ImVec2 ts = ImGui::CalcTextSize(text);
-    const ImVec2 pad = { px(7), px(2) };
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    ImVec4 bg = col;
-    bg.w = 0.16f;
-    dl->AddRectFilled(pos, { pos.x + ts.x + pad.x * 2, pos.y + ts.y + pad.y * 2 }, ImGui::GetColorU32(bg), px(4));
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), { pos.x + pad.x, pos.y + pad.y }, ImGui::GetColorU32(col), text);
-    ImGui::PopFont();
-    return ts.x + pad.x * 2;
-}
-
 // One category: checkbox, title, "Da rivedere", size on the right, chevron. Clicking the row
 // (not the checkbox) opens the details. Returns true when the row was clicked.
 bool category_row(const CleanupCategory& c, bool& checked, bool expanded, bool enabled)

@@ -305,8 +305,19 @@ void AppShell::draw_overview_page()
         select(Section::Space);
     if (section_row("##s_programs", icon::kAllApps, "Programmi", "Arriva con la tappa M5", "", color::kText))
         select(Section::Programs);
-    if (section_row("##s_mail", icon::kMail, "Posta", "Arriva con la tappa M3", "", color::kText))
-        select(Section::Mail);
+    {
+        const auto mail = mail_.state();
+        size_t expired = 0;
+        for (const auto& acc : mail->accounts)
+            expired += acc.needs_reconnect ? 1 : 0;
+        std::string summary = mail->accounts.empty() ? "Da collegare: bastano un paio di minuti"
+                              : mail->accounts.size() == 1                  ? "1 casella collegata"
+                                                                            : std::format("{} caselle collegate", mail->accounts.size());
+        if (expired)
+            summary += expired == 1 ? " · 1 da ricollegare" : std::format(" · {} da ricollegare", expired);
+        if (section_row("##s_mail", icon::kMail, "Posta", summary, expired ? std::to_string(expired) : "", color::kAttention))
+            select(Section::Mail);
+    }
     end_card();
 
     ImGui::Dummy({ 0, px(4) });

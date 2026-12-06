@@ -1,0 +1,38 @@
+{
+  "format": "MegaDebloater catalog",
+  "version": 1,
+  "mail_guide": {
+    "intro": "MegaDebloater entra nella casella Gmail con una «password per le app»: un codice di 16 lettere che crei tu e che puoi revocare quando vuoi. Serve un paio di minuti per casella.",
+    "steps": [
+      {
+        "id": "two-step",
+        "kind": "manual",
+        "title": "Verifica in 2 passaggi attiva",
+        "text": [
+          "Senza la verifica in 2 passaggi Google non permette le password per le app.",
+          "Se la pagina dice che è già attiva, passa al punto 2."
+        ],
+        "links": [ { "label": "Apri la pagina", "url": "https://myaccount.google.com/signinoptions/twosv" } ]
+      },
+      {
+        "id": "app-password",
+        "kind": "manual",
+        "title": "Crea una password per le app",
+        "text": [
+          "Accedi con la casella da collegare. Come nome dell'app scrivi MegaDebloater e premi «Crea».",
+          "Google mostra un codice di 16 lettere: copialo, perché non lo mostra più. Gli spazi non contano."
+        ],
+        "links": [ { "label": "Apri la pagina", "url": "https://myaccount.google.com/apppasswords" } ]
+      },
+      {
+        "id": "connect",
+        "kind": "connect",
+        "title": "Inserisci indirizzo e codice",
+        "text": [
+          "L'app prova subito l'accesso e, se va, salva il codice cifrato: solo il tuo account Windows su questo PC lo può leggere."
+        ],
+        "links": []
+      }
+    ]
+  }
+}

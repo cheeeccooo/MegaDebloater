@@ -46,7 +46,9 @@ target_include_directories(third_party_headers SYSTEM INTERFACE
 # ---------------------------------------------------------------- version
 configure_file(src/app/version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/app/version.h @ONLY)
 set(MD_ICON_PATH ${CMAKE_CURRENT_SOURCE_DIR}/res/app.ico)
+set(MD_CATALOG_PATH ${CMAKE_CURRENT_SOURCE_DIR}/data/catalog.json)
 configure_file(res/app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc @ONLY)
+set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc PROPERTIES OBJECT_DEPENDS ${MD_CATALOG_PATH})
 
 # ---------------------------------------------------------------- core (no UI, unit-tested)
 add_library(md_core STATIC
@@ -59,6 +61,10 @@ add_library(md_core STATIC
     src/core/health.cpp
     src/core/history.cpp
     src/core/log.cpp
+    src/core/mail/analysis.cpp
+    src/core/mail/guide.cpp
+    src/core/mail/imap.cpp
+    src/core/mail/store.cpp
     src/core/nvidia.cpp
     src/core/reference.cpp
     src/core/report.cpp
@@ -66,11 +72,14 @@ add_library(md_core STATIC
     src/core/snapshot.cpp
     src/core/space.cpp
     src/platform/console.cpp
+    src/platform/crypto.cpp
     src/platform/devices.cpp
     src/platform/display.cpp
     src/platform/elevation.cpp
     src/platform/eventlog.cpp
     src/platform/fileops.cpp
+    src/platform/http.cpp
+    src/platform/tls.cpp
     src/platform/power.cpp
     src/platform/process.cpp
     src/platform/registry.cpp
@@ -80,7 +89,7 @@ add_library(md_core STATIC
     src/platform/wifi.cpp
     src/platform/wmi.cpp)
 target_include_directories(md_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32)
+target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid)
 
 # ---------------------------------------------------------------- app
 add_executable(MegaDebloater WIN32
@@ -89,10 +98,12 @@ add_executable(MegaDebloater WIN32
     src/ui/app_shell.cpp
     src/ui/cleanup_runner.cpp
     src/ui/fonts.cpp
+    src/ui/mail_runner.cpp
     src/ui/main_window.cpp
     src/ui/page_cleanup.cpp
     src/ui/page_health.cpp
     src/ui/page_history.cpp
+    src/ui/page_mail.cpp
     src/ui/page_overview.cpp
     src/ui/page_setup.cpp
     src/ui/screenshot.cpp
@@ -113,7 +124,9 @@ add_executable(MegaDebloater_tests
     tests/test_fileops.cpp
     tests/test_health.cpp
     tests/test_log.cpp
+    tests/test_mail.cpp
     tests/test_strings.cpp)
 target_include_directories(MegaDebloater_tests SYSTEM PRIVATE third_party/doctest/include)
 target_link_libraries(MegaDebloater_tests PRIVATE md_core)
+target_compile_definitions(MegaDebloater_tests PRIVATE MD_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME unit COMMAND MegaDebloater_tests)

@@ -3,7 +3,11 @@
 #include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <exdisp.h>
+#include <shldisp.h>
+#include <shlguid.h>
 
+#include <wil/com.h>
 #include <wil/resource.h>
 
 #include <format>
@@ -64,6 +68,68 @@ bool open_folder(const std::filesystem::path& folder)
 {
     const auto result = reinterpret_cast<INT_PTR>(
         ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+    return result > 32;
+}
+
+namespace {
+
+// Raymond Chen's method: ask the desktop's Explorer (which runs unelevated) to do the ShellExecute.
+bool shell_execute_unelevated(const std::wstring& url)
+{
+    wil::com_ptr_nothrow<IShellWindows> windows;
+    if (FAILED(CoCreateInstance(CLSID_ShellWindows, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&windows))))
+        return false;
+    VARIANT empty{};
+    long hwnd = 0;
+    wil::com_ptr_nothrow<IDispatch> desktop;
+    if (windows->FindWindowSW(&empty, &empty, SWC_DESKTOP, &hwnd, SWFO_NEEDDISPATCH, &desktop) != S_OK || !desktop)
+        return false;
+    wil::com_ptr_nothrow<IServiceProvider> provider;
+    wil::com_ptr_nothrow<IShellBrowser> browser;
+    wil::com_ptr_nothrow<IShellView> view;
+    wil::com_ptr_nothrow<IDispatch> background;
+    wil::com_ptr_nothrow<IShellFolderViewDual> folder_view;
+    wil::com_ptr_nothrow<IDispatch> application;
+    wil::com_ptr_nothrow<IShellDispatch2> shell;
+    if (FAILED(desktop->QueryInterface(IID_PPV_ARGS(&provider))) ||
+        FAILED(provider->QueryService(SID_STopLevelBrowser, IID_PPV_ARGS(&browser))) || FAILED(browser->QueryActiveShellView(&view)) ||
+        FAILED(view->GetItemObject(SVGIO_BACKGROUND, IID_PPV_ARGS(&background))) ||
+        FAILED(background->QueryInterface(IID_PPV_ARGS(&folder_view))) || FAILED(folder_view->get_Application(&application)) ||
+        FAILED(application->QueryInterface(IID_PPV_ARGS(&shell))))
+        return false;
+    wil::unique_bstr file(SysAllocString(url.c_str()));
+    wil::unique_bstr verb(SysAllocString(L"open"));
+    VARIANT vfile{};
+    vfile.vt = VT_BSTR;
+    vfile.bstrVal = file.get();
+    VARIANT vverb{};
+    vverb.vt = VT_BSTR;
+    vverb.bstrVal = verb.get();
+    VARIANT vshow{};
+    vshow.vt = VT_I4;
+    vshow.lVal = SW_SHOWNORMAL;
+    return SUCCEEDED(shell->ShellExecute(file.get(), empty, empty, vverb, vshow));
+}
+
+bool process_elevated()
+{
+    wil::unique_handle token;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+        return false;
+    TOKEN_ELEVATION e{};
+    DWORD size = 0;
+    return GetTokenInformation(token.get(), TokenElevation, &e, sizeof(e), &size) && e.TokenIsElevated;
+}
+
+} // namespace
+
+bool open_https_url(const std::wstring& url)
+{
+    if (url.size() < 9 || _wcsnicmp(url.c_str(), L"https://", 8) != 0)
+        return false;
+    if (process_elevated() && shell_execute_unelevated(url))
+        return true;
+    const auto result = reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
     return result > 32;
 }
 

@@ -104,9 +104,14 @@ const char* section_slug(Section s)
     return kSlugs[static_cast<size_t>(s)];
 }
 
-AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths)
-    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths))
+AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths, MailRunner& mail)
+    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths)), mail_(mail)
 {
+    mail_guide_ = mail::load_guide(info_.data_dir, &mail_guide_note_);
+    if (!mail_guide_note_.empty())
+        log::warning(L"Posta: " + mail_guide_note_);
+    if (!mail_guide_)
+        log::error(L"Posta: la guida incorporata non si legge");
     settings_load_ = load_settings(settings_path(), settings_, &settings_error_);
     if (settings_load_ == SettingsLoad::Invalid)
         log::error(L"Impostazioni non leggibili, pulizia bloccata: " + settings_error_);
@@ -159,6 +164,7 @@ void AppShell::draw()
     constexpr ImGuiWindowFlags root_flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
     poll_cleanup();
+    poll_mail();
     ImGui::Begin("##root", nullptr, root_flags);
     draw_sidebar();
     ImGui::SameLine(0, 0);
@@ -247,6 +253,10 @@ void AppShell::draw_content()
     case Section::History:
         draw_history_page();
         break;
+    case Section::Mail:
+        draw_account_banner();
+        draw_mail_page();
+        break;
     case Section::Settings:
         page_header(p.nav_label, p.subtitle);
         draw_account_banner();
@@ -310,6 +320,7 @@ void AppShell::draw_settings_page()
     end_card();
 
     draw_cleanup_settings_card();
+    draw_mail_settings_card();
 
     begin_card("##data");
     card_title("Dati dell'app");

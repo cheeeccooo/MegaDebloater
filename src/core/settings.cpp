@@ -18,6 +18,12 @@ std::string settings_to_json(const Settings& s)
     for (const auto& p : s.excluded_paths)
         excluded.push_back(to_utf8(p.wstring()));
     j["cleanup"] = { { "excluded_paths", std::move(excluded) } };
+    if (!s.blocked_senders.empty()) {
+        json blocked = json::array();
+        for (const auto& b : s.blocked_senders)
+            blocked.push_back({ { "account", b.account }, { "email", b.email } });
+        j["mail"] = { { "blocked", std::move(blocked) } };
+    }
     return j.dump(2, ' ', false, json::error_handler_t::replace);
 }
 
@@ -43,6 +49,11 @@ std::optional<Settings> settings_from_json(const std::string& text)
             }
         }
     }
+    if (const auto mail = j.find("mail"); mail != j.end() && mail->is_object())
+        if (const auto blocked = mail->find("blocked"); blocked != mail->end() && blocked->is_array())
+            for (const auto& b : *blocked)
+                if (b.is_object() && b.value("account", "") != "" && b.value("email", "") != "")
+                    s.blocked_senders.push_back({ b.value("account", ""), b.value("email", "") });
     return s;
 }
 
