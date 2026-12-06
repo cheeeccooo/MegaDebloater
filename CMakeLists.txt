@@ -1,0 +1,86 @@
+cmake_minimum_required(VERSION 3.28)
+
+project(MegaDebloater
+    VERSION 0.1.0
+    DESCRIPTION "Tiene Windows pulito, senza bloat e configurato bene"
+    LANGUAGES CXX RC)
+
+if(NOT MSVC)
+    message(FATAL_ERROR "MegaDebloater is built with MSVC (Build Tools for Visual Studio).")
+endif()
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "MegaDebloater is x64 only: use the x64 developer environment.")
+endif()
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Static CRT: a single exe with no runtime to install.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+# Settings shared by every target of the project.
+add_library(md_options INTERFACE)
+target_compile_options(md_options INTERFACE /permissive- /utf-8 /W4 /EHsc /Zc:__cplusplus /Zc:preprocessor)
+target_compile_definitions(md_options INTERFACE
+    UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+    _WIN32_WINNT=0x0A00 WINVER=0x0A00 NTDDI_VERSION=0x0A00000C)
+
+# ---------------------------------------------------------------- third party
+add_library(imgui STATIC
+    third_party/imgui/imgui.cpp
+    third_party/imgui/imgui_draw.cpp
+    third_party/imgui/imgui_tables.cpp
+    third_party/imgui/imgui_widgets.cpp
+    third_party/imgui/backends/imgui_impl_win32.cpp
+    third_party/imgui/backends/imgui_impl_dx11.cpp)
+target_include_directories(imgui SYSTEM PUBLIC third_party/imgui third_party/imgui/backends)
+target_compile_definitions(imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS IMGUI_DISABLE_DEMO_WINDOWS)
+target_compile_options(imgui PRIVATE /utf-8 /W0)
+
+add_library(third_party_headers INTERFACE)
+target_include_directories(third_party_headers SYSTEM INTERFACE
+    third_party/wil/include
+    third_party/nlohmann_json/include)
+
+# ---------------------------------------------------------------- version
+configure_file(src/app/version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/app/version.h @ONLY)
+set(MD_ICON_PATH ${CMAKE_CURRENT_SOURCE_DIR}/res/app.ico)
+configure_file(res/app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc @ONLY)
+
+# ---------------------------------------------------------------- core (no UI, unit-tested)
+add_library(md_core STATIC
+    src/core/cmdline.cpp
+    src/core/data_dir.cpp
+    src/core/log.cpp
+    src/platform/console.cpp
+    src/platform/elevation.cpp
+    src/platform/strings.cpp
+    src/platform/system.cpp)
+target_include_directories(md_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32)
+
+# ---------------------------------------------------------------- app
+add_executable(MegaDebloater WIN32
+    src/main.cpp
+    src/ui/app_shell.cpp
+    src/ui/fonts.cpp
+    src/ui/main_window.cpp
+    src/ui/screenshot.cpp
+    src/ui/theme.cpp
+    src/ui/widgets.cpp
+    res/app.manifest
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc)
+target_link_libraries(MegaDebloater PRIVATE md_core imgui d3d11 dxgi dwmapi)
+
+# ---------------------------------------------------------------- tests
+enable_testing()
+add_executable(MegaDebloater_tests
+    tests/test_main.cpp
+    tests/test_cmdline.cpp
+    tests/test_data_dir.cpp
+    tests/test_log.cpp
+    tests/test_strings.cpp)
+target_include_directories(MegaDebloater_tests SYSTEM PRIVATE third_party/doctest/include)
+target_link_libraries(MegaDebloater_tests PRIVATE md_core)
+add_test(NAME unit COMMAND MegaDebloater_tests)

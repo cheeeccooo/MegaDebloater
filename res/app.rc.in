@@ -1,0 +1,34 @@
+// Generated from res/app.rc.in by CMake: edit the template, not the copy in build/.
+#include <winres.h>
+
+#define MD_VER_NUM @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+#define MD_VER_STR "@PROJECT_VERSION@"
+
+1 ICON "@MD_ICON_PATH@"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION MD_VER_NUM
+ PRODUCTVERSION MD_VER_NUM
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "041004b0"
+        BEGIN
+            VALUE "FileDescription", "MegaDebloater"
+            VALUE "FileVersion", MD_VER_STR
+            VALUE "InternalName", "MegaDebloater"
+            VALUE "OriginalFilename", "MegaDebloater.exe"
+            VALUE "ProductName", "MegaDebloater"
+            VALUE "ProductVersion", MD_VER_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x410, 1200
+    END
+END

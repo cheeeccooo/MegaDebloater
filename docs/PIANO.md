@@ -1,0 +1,749 @@
+# Piano di sviluppo: MegaDebloater
+
+Documento di consegna per l'agente che svilupperà **MegaDebloater**, l'app di Francesco per tenere Windows pulito e senza bloat. Contiene: obiettivi e principi, i PC su cui girerà, l'analisi dell'app di riferimento, le decisioni tecniche già prese, le specifiche di ogni sezione, le regole di sicurezza e le tappe di sviluppo con i criteri di accettazione.
+
+Lingua dell'interfaccia: **italiano**. Lingua del codice e dei commenti: **inglese**.
+
+---
+
+## 1. Obiettivo
+
+Francesco vuole costruirsi, con Claude, un programma Windows semplice per **tenere il PC pulito, senza bloat e configurato bene**. L'idea viene da un video del canale YouTube Prodigeek, che mostrava un'app di questo tipo creata con Claude. Si riprendono funzioni, flussi e stile di quell'app, con le modifiche di questo piano.
+
+Principi guida, in ordine di importanza:
+
+1. **Niente cambia senza conferma.** Ogni azione mostra un'anteprima di cosa cambia.
+2. **Tutto si può annullare.** Per ogni impostazione modificata l'app registra il valore precedente e offre "Annulla le modifiche".
+3. **Linguaggio semplice, dettaglio tecnico a portata di mano.** Ogni voce spiega in italiano cosa significa e cosa fare. Espandendola si vede sempre il dettaglio tecnico: chiave di registro, comando, servizio, valore letto.
+4. **Non deve diventare bloat a sua volta.** Nessuna telemetria, nessun servizio o processo in background, nessuna attività pianificata, nessuna notifica, nessun avvio automatico, nessun aggiornamento automatico. Si apre, si usa, si chiude.
+5. **Semplice, leggera e portabile.** Un solo `.exe` di pochi MB, senza installazione né runtime. I dati stanno accanto all'eseguibile.
+6. **Funziona su qualsiasi PC Windows, per utenti esperti.** Non verrà pubblicata: la usano Francesco e al massimo qualche amico esperto come lui, sul proprio PC e con il proprio account amministratore. Chi la usa va considerato un **utente esperto come Francesco**: niente funzioni nascoste "per sicurezza", niente semplificazioni pensate per principianti. Nessun valore scritto nel codice per un solo PC: l'app legge a fondo il sistema in uso (sezioni 2.2 e 5.6).
+7. **Visione d'insieme completa.** Le liste di modifiche e app da togliere mostrano **tutte** le voci del catalogo, anche quelle già applicate (ad esempio da Rufus): compaiono già spuntate, con pallino verde "già a posto".
+8. **Meno Microsoft possibile, se lo si sceglie.** Il catalogo permette di togliere quasi tutte le app Microsoft, Store e Xbox compresi (sezione 5.7). Le voci consigliate a tutti restano preselezionate; il resto lo sceglie l'utente.
+
+---
+
+## 2. I PC su cui girerà
+
+### 2.1 PC principale: SparkyTron Max (sviluppo e primo collaudo)
+
+| Componente | Modello |
+|---|---|
+| CPU | AMD Ryzen 7 7800X3D |
+| Scheda madre | Gigabyte B850M EAGLE WIFI6E ICE, BIOS F10e. LAN Realtek 2.5GbE, Wi-Fi 6E Realtek RTL8852CE, BT 5.3, audio Realtek |
+| RAM | Patriot Viper Venom DDR5 2×16 GB 6400 CL32 (PVV532G640C32K), EXPO attivo |
+| GPU | ASUS Dual RTX 5060 Ti 16 GB, Resizable BAR attivo |
+| SSD | Netac NV7000-t 1 TB NVMe (unico disco interno) |
+| Monitor | LG 34WP75CP, 3440×1440 a 160 Hz in DisplayPort (HDMI max 100 Hz) |
+
+Software: **Windows 11 Pro** installato pulito con **Rufus** (account locale, raccolta dati disattivata, BitLocker automatico disattivato, "QoL improvements" attivo). Driver chipset AMD, Realtek e NVIDIA installati a mano.
+
+Stato noto, utile per verificare la tappa M1:
+
+- **Attivazione di Windows non riuscita**: errori 0xC004F213 e 0x803F7001 (licenza OEM). L'app deve mostrare chiaramente lo stato di attivazione.
+- Eventi **innocui** da riconoscere come tali:
+  - `Kernel-Power 41` con `BugcheckCode = 0` e `PowerButtonTimestamp = 0`: spegnimenti dall'interruttore;
+  - `disk` 51 su un `\Device\HarddiskN` che corrisponde a una chiavetta USB: chiavetta tolta senza espellerla.
+- Nessun errore WHEA.
+
+### 2.2 Altri PC (requisiti di compatibilità)
+
+L'app deve funzionare bene anche su PC che Francesco non conosce, usati da persone esperte come lui. Regole per l'agente:
+
+- **Sistema**: solo Windows 11 (23H2 e successivi). **Windows 10 non è supportato** (deciso, sezione 10): nessuna voce del catalogo né controllo pensati per Windows 10. Ogni voce del catalogo può avere `minBuild`/`maxBuild`: le voci non valide per la build in uso non si mostrano.
+- **Hardware generico**:
+  - CPU Intel o AMD, X3D o no;
+  - GPU NVIDIA, AMD, Intel, anche più di una;
+  - più monitor;
+  - **portatili**: impostazioni di energia sia a corrente sia a batteria (valori AC e DC); stato della batteria informativo.
+- **Lingue e account**:
+  - Windows in qualsiasi lingua: eventi riconosciuti da provider e numero, mai dal testo; gruppi e utenti riconosciuti dal SID, mai dal nome;
+  - account locali e account Microsoft;
+  - chi usa l'app ha un account amministratore (deciso). Il caso di un account standard che si eleva con la password di un altro amministratore non va gestito: l'app si limita a mostrare un avviso se l'account dell'app è diverso da quello collegato.
+- **OneDrive in uso**: se Desktop, Documenti o Immagini sono spostati dentro OneDrive, la disinstallazione mostra un avviso esplicito con l'elenco delle cartelle coinvolte e dei file solo online (sezione 5.7).
+- **Solo x64.** Sui PC con processore ARM l'exe gira in emulazione: non è un obiettivo da testare.
+- **Exe non firmato**: SmartScreen e alcuni antivirus lo segnaleranno; accettato.
+- **Versione dell'app** visibile in Impostazioni e nel rapporto. Gli aggiornamenti si distribuiscono come nuovo exe.
+
+---
+
+## 3. Analisi dell'app di riferimento (dagli screenshot)
+
+L'app del video ("Pulizia PC") sembra scritta in C#/WPF. **Non** se ne replica l'architettura: si riprendono funzioni, flussi e stile.
+
+L'app di riferimento ha una "versione semplice" (finestra stretta con un riassunto) e una "versione completa". **MegaDebloater ha solo la versione completa**: finestra con barra laterale, voci Panoramica, Pulizia, Spazio, Programmi, Salute, Posta, Primo avvio; in basso Cronologia e Impostazioni. Niente puntine.
+
+### Pagine viste
+
+- **Panoramica**:
+  - modello del PC, "Ultima analisi: oggi alle 18:08", pulsante **Analizza di nuovo**;
+  - sezione **Dischi**: una barra a segmenti per disco (C: NVMe, D: NVMe, E: USB) con legenda colori:
+    - file tuoi = blu;
+    - Windows e programmi = grigio;
+    - si può togliere = giallo;
+    - libero = tratteggiato;
+  - etichette dentro i segmenti grandi e una riga di dettaglio (file personali, Windows e programmi, dati dei programmi, riservato a Windows, altre cartelle, "148 GB si possono togliere: Cestino e altre 12 voci");
+  - sezione **Sezioni**: una riga per pagina con riassunto e numero a destra;
+  - piè di pagina "Ultima pulizia: oggi alle 17:39, liberati 6,13 GB" e "Niente viene cancellato senza la tua conferma".
+- **Primo avvio**:
+  - "4 voci da sistemare · 11 già a posto su 22", pulsanti **Rileggi** e **Applica le 4 voci scelte**;
+  - schede **Controllo del PC** e **App preinstallate e programmi**;
+  - gruppi Energia, Memoria e BIOS, Schermo, Aggiornamenti e driver;
+  - ogni riga ha:
+    - casella (solo per voci applicabili);
+    - pallino di stato (verde = a posto, arancio = da sistemare, grigio = informativo);
+    - nome;
+    - valore attuale → valore proposto;
+    - freccia per espandere.
+- **Dialogo di conferma** "Applicare questa impostazione?":
+  - "3 valori di Windows cambiano. Di ognuno l'app si segna com'era.";
+  - elenco prima → dopo;
+  - nota "Tutto si rimette com'era con «Annulla le modifiche»";
+  - pulsanti Annulla / Applica.
+- **Dialogo** "Togliere e installare?":
+  - "Power Automate — Viene tolta per il tuo utente";
+  - nota sulla reinstallazione e sui tempi;
+  - pulsanti Annulla / Procedi.
+- **Programmi**:
+  - "87 programmi installati · 6 partono all'accensione";
+  - schede **Installati / Aggiornamenti / Avvio**, ricerca, totale occupato, ordinamento per Dimensione/Nome/Data;
+  - righe con nome, editore, versione, etichetta "App dello Store", data, dimensione, **Disinstalla**, freccia per i dettagli.
+- **Salute**:
+  - "Niente di grave · 6 cose da guardare", schede **Errori / Dischi / Sicurezza e aggiornamenti**;
+  - errori degli ultimi 30 giorni raggruppati per causa;
+  - ogni gruppo ha pallino, titolo semplice, "N volte · l'ultima il …" e una **mini-timeline a 30 tacche**;
+  - espandendo un gruppo:
+    - **Cosa significa**;
+    - **Cosa fare**;
+    - **Apri la cronologia di affidabilità**;
+    - eventi grezzi **Dal registro di Windows**.
+- **Posta**:
+  - casella Gmail collegata; "L'analisi legge le intestazioni delle mail, mai il testo";
+  - periodo 3/6/12 mesi, **Analizza la posta**;
+  - risultato tipo "206 iscrizioni tra 600 mittenti · 2.570 mail mai aperte su 4.292";
+  - filtro **Solo iscrizioni**, azioni di gruppo **Disiscrivi / Nel cestino / Blocca**;
+  - per ogni mittente: percentuale di mail aperte, ultima mail, tipo di disiscrizione, barra aperte/mai aperte, numero di mail e MB;
+  - conferma con l'elenco dei metodi e la nota che una disiscrizione non si annulla.
+
+### Stile visivo
+
+- **Solo tema scuro**, stile Fluent di Windows 11:
+  - sfondo quasi nero;
+  - schede con angoli arrotondati e bordi sottili.
+- Colori:
+  - accento blu per i pulsanti primari;
+  - **giallo/arancio** per "si può togliere" e per gli stati da guardare;
+  - verde per "a posto".
+- Numeri importanti grandi.
+- Testi brevi, in seconda persona, tono gentile.
+
+---
+
+## 4. Decisioni tecniche
+
+### Linguaggio e interfaccia: C++20 + Win32 + Dear ImGui (DirectX 11)
+
+- **C++20** compilato con **MSVC** dei **Build Tools for Visual Studio 2026** (solo strumenti a riga di comando, niente IDE), usato da VSCodium e CMake.
+  - **CRT statica** (`/MT`): un solo `.exe`, nessuna DLL o runtime da installare.
+- **Win32 + DirectX 11** per la finestra, **Dear ImGui** per l'interfaccia.
+  - Barre dei dischi, mini-timeline, schede arrotondate e liste si disegnano con `ImDrawList`.
+  - Lo stile degli screenshot si riproduce con un tema scuro personalizzato.
+- **Font di sistema** caricati a runtime da `C:\Windows\Fonts`:
+  - testo: Segoe UI Variable, con riserva Segoe UI;
+  - icone: Segoe Fluent Icons, con riserva Segoe MDL2 Assets.
+  
+  Caricare i glifi italiani e i simboli usati (→, ·, …).
+- **DPI**: per-monitor v2, scalare font e stile al cambio di DPI.
+- **API Windows usate direttamente**:
+  - registro (`Reg*`);
+  - registro eventi (`EvtQuery`/`EvtRender` in XML);
+  - WMI via COM;
+  - energia: `PowerGetActiveScheme`/`PowerSetActiveScheme`, `PowerRead/WriteACValueIndex` e `DCValueIndex`;
+  - schermo: `EnumDisplaySettingsEx`/`ChangeDisplaySettingsEx`, più `QueryDisplayConfig` per il tipo di collegamento (HDMI/DisplayPort);
+  - Cestino: `SHQueryRecycleBin`/`SHEmptyRecycleBin`;
+  - punti di ripristino: `SRSetRestorePointW`;
+  - dischi: `IOCTL_STORAGE_QUERY_PROPERTY`;
+  - pacchetti AppX: **C++/WinRT** `PackageManager`; per i pacchetti "provisioned" PowerShell nascosto;
+  - HTTPS: **WinHTTP**;
+  - listener OAuth: **Winsock**;
+  - cifratura dei token: **DPAPI**.
+- **Librerie esterne (decise)**, copiate in `third_party/` con versione fissata, niente package manager:
+  - **Dear ImGui** (backend `imgui_impl_win32` + `imgui_impl_dx11`);
+  - **nlohmann/json**;
+  - **wil** (Windows Implementation Libraries, per handle e COM con RAII);
+  - **doctest** per i test.
+- **Comandi esterni** solo dove manca un'API comoda, con output catturato e senza finestre di console:
+  - `winget` per gli aggiornamenti;
+  - `nvidia-smi`, solo se presente, per Resizable BAR;
+  - `powercfg` e `DISM`.
+
+Alternative scartate:
+
+| Alternativa | Perché no |
+|---|---|
+| C puro | COM, WinRT, Unicode, JSON e gestione errori molto più faticosi; Dear ImGui è C++ |
+| Controlli Win32 nativi senza ImGui | Aspetto da Windows classico; lo stile scuro arrotondato richiederebbe disegno manuale con Direct2D |
+| C# / .NET | Exe self-contained da decine di MB o dipendenza dal runtime .NET |
+| Python, Electron | Pesanti, distribuzione scomoda |
+| Rust + egui | Equivalente, scartato per preferenza di Francesco per il C++ |
+
+Note per l'agente:
+
+- usare `std::wstring` e le API `W` ovunque, con conversione in UTF-8 solo per ImGui e JSON;
+- RAII per handle e COM con wil;
+- moduli chiari;
+- nessuna ottimizzazione prematura.
+
+### Debloat: catalogo interno reversibile
+
+**Non** si incorpora né si lancia Win11Debloat. L'app ha un **catalogo proprio, curato e reversibile**:
+
+- Ogni voce è un oggetto dichiarativo con:
+  - ID, titolo e spiegazione in italiano;
+  - livello di rischio;
+  - operazioni;
+  - verifica dello stato;
+  - valore predefinito di Windows.
+- Prima di applicare, l'app **salva i valori attuali** (snapshot) e può ripristinarli.
+- Fonti di riferimento per chiavi e app:
+  - **Win11Debloat** (Raphire, GitHub): verificare la licenza prima di riusare qualcosa e citarlo nei crediti;
+  - per privacy e telemetria, le voci "consigliate" di **O&O ShutUp10++**.
+- Criterio di inclusione:
+  - **sì** alle modifiche più rischiose se hanno effetti tangibili (livello Avanzato);
+  - **no** a quelle rischiose con effetti trascurabili;
+  - sempre esclusi gli interventi che rompono sicurezza, aggiornamenti o programmi.
+
+### Architettura
+
+```
+MegaDebloater/
+├── CMakeLists.txt
+├── CMakePresets.json         (preset "debug" e "release": MSVC + Ninja)
+├── src/
+│   ├── main.cpp              (avvio, riga di comando, elevazione, finestra Win32 + DX11 + ImGui, DPI)
+│   ├── ui/                   (una vista per sezione + componenti: scheda, barra disco, timeline, dialogo di conferma, riga con casella e pallino)
+│   ├── core/
+│   │   ├── system_info       (CPU, GPU, RAM, BIOS, OS, dischi, monitor, batteria)
+│   │   ├── cleanup           (categorie di pulizia, calcolo dimensioni, esecuzione)
+│   │   ├── space             (scansione cartelle)
+│   │   ├── programs          (installati, aggiornamenti winget, avvio)
+│   │   ├── health            (registro eventi → gruppi per causa, dischi, sicurezza)
+│   │   ├── setup             (Primo avvio: controlli e azioni)
+│   │   ├── tweaks            (catalogo + motore di applicazione e annullamento)
+│   │   ├── history           (cronologia + snapshot)
+│   │   ├── report            (rapporto per Claude Code, sezione 6)
+│   │   └── mail              (Gmail: OAuth multi-casella, analisi intestazioni, disiscrizione)
+│   └── platform/             (wrapper: registro, WMI, eventi, processi, HTTP, DPAPI)
+├── data/catalog.json         (incorporato nell'exe come risorsa)
+├── tests/                    (doctest: parser, classificatore eventi, motore tweak con registro finto)
+├── third_party/              (imgui, nlohmann/json, wil, doctest)
+└── docs/PIANO.md
+```
+
+- **Lavoro in background**: le analisi girano su thread separati (`std::jthread`); l'interfaccia non si blocca mai e a riposo non usa CPU (ridisegno solo su input o nuovi risultati).
+- **Permessi (deciso)**: l'app usa sempre i diritti di amministratore, con **un solo avviso UAC all'apertura**.
+  - Il manifest resta `asInvoker`.
+  - All'avvio senza argomenti l'exe controlla se è elevato; se non lo è, si rilancia con `ShellExecuteEx` + `runas` ed esce.
+  - Così la modalità rapporto (`--report`, sezione 6) gira senza elevazione e Claude Code la può lanciare senza finestre UAC.
+- **Portabilità**:
+  - i dati stanno **solo** in `MegaDebloater_data\` accanto all'exe: `history.json`, `settings.json`, `reference.json`, `logs\`, `mail\` con client OAuth e token cifrati DPAPI, `claude\`;
+  - se la cartella non è scrivibile, l'app lo dice all'avvio e chiede di spostare l'exe: nessuna cartella di riserva;
+  - nessuna scrittura nel registro per le impostazioni dell'app.
+- **Rete**: nessuna connessione automatica. Solo winget, Gmail e link aperti nel browser, sempre su azione dell'utente.
+- **Scansioni**: `FindFirstFileExW` + `FIND_FIRST_EX_LARGE_FETCH`, senza seguire junction e collegamenti simbolici.
+
+---
+
+## 5. Specifiche per sezione
+
+Tutte le azioni che modificano qualcosa passano per il flusso standard:
+
+1. anteprima;
+2. conferma;
+3. punto di ripristino, se previsto;
+4. esecuzione;
+5. registrazione in Cronologia con snapshot.
+
+### 5.1 Panoramica
+
+- Modello del PC (`Win32_ComputerSystem`/`Win32_BaseBoard`), CPU, GPU (escluse quelle disattivate), RAM totale, versione di Windows (`DisplayVersion` e build), portatile o fisso (`Win32_SystemEnclosure.ChassisTypes` + presenza batteria).
+- Dischi:
+  - `Win32_LogicalDisk` per lo spazio;
+  - `MSFT_PhysicalDisk` per tipo, bus (NVMe/SATA/USB) e modello.
+- Barra a segmenti per disco:
+  - file personali;
+  - Windows e programmi;
+  - dati dei programmi;
+  - riservato a Windows (paging, ibernazione, punti di ripristino, `WinSxS` stimato);
+  - si può togliere;
+  - libero.
+- Riassunto di ogni sezione con numero, ultima pulizia, "Niente viene cancellato senza la tua conferma".
+
+### 5.2 Pulizia
+
+| Categoria | Percorso / metodo | Default |
+|---|---|---|
+| File temporanei utente e di sistema | `%TEMP%`, `C:\Windows\Temp` (saltare i file in uso) | Selezionata |
+| Cache di Windows Update | `C:\Windows\SoftwareDistribution\Download` (fermare e riavviare `wuauserv`) | Selezionata |
+| Cache di Ottimizzazione recapito | `Delete-DeliveryOptimizationCache` | Selezionata |
+| Miniature | `%LOCALAPPDATA%\Microsoft\Windows\Explorer\thumbcache_*` | Selezionata |
+| Dump di arresti anomali | `C:\Windows\Minidump`, `MEMORY.DMP`, `LiveKernelReports`, `%LOCALAPPDATA%\CrashDumps` | Da rivedere (servono per diagnosticare le schermate blu) |
+| Resti degli installer driver | `C:\AMD`, `C:\NVIDIA`, `C:\Intel` (cartelle estratte) | Selezionata |
+| Cache shader | `%LOCALAPPDATA%\D3DSCache`, `NVIDIA\DXCache`, `GLCache`, `AMD\DxCache` | Da rivedere (si ricrea; i giochi possono scattare la prima volta) |
+| Cache dei browser | **Rilevati automaticamente**: Edge, Chrome, Brave, Vivaldi, Opera (profili Chromium in `%LOCALAPPDATA%`/`%APPDATA%`) e Firefox (`profiles.ini`). Solo `Cache`/`Code Cache`/`GPUCache`, **mai** cookie, password o cronologia. Si mostrano solo i browser presenti; un browser aperto va chiuso prima | Da rivedere |
+| Cache per sviluppatori | **conda** (`conda clean --all`, rilevando miniforge/miniconda/anaconda), **pip** (`pip cache purge`), **npm** (`npm cache clean --force`). Solo se lo strumento è presente | Da rivedere |
+| Windows.old | `C:\Windows.old` | Da rivedere |
+| Archivio componenti | `DISM /Online /Cleanup-Image /StartComponentCleanup` (lento) | Da rivedere |
+| Cestino | `SHQueryRecycleBin`/`SHEmptyRecycleBin`, **scelto a parte** | Non selezionato |
+
+Regole:
+
+- mostrare il totale prima;
+- saltare i file bloccati senza errori;
+- riepilogo finale ("liberati X GB, Y file saltati perché in uso");
+- percorsi esclusi configurabili in Impostazioni (Francesco ci aggiunge la cartella del progetto).
+
+### 5.3 Spazio
+
+- Scansione per disco delle cartelle più grandi, ad albero con barra proporzionale ("La tua cartella più grande è Desktop, 421 GB in 42.753 file").
+- Clic per aprire in Esplora file. Nessuna cancellazione da qui.
+
+### 5.4 Programmi
+
+- **Installati**:
+  - fonti: chiavi Uninstall in `HKLM` e `HKCU` (incluso `WOW6432Node`) più i pacchetti AppX dell'utente;
+  - dimensione da `EstimatedSize` o calcolata sulla cartella;
+  - disinstallazione con `QuietUninstallString`/`UninstallString` (o `RemovePackageAsync` per AppX);
+  - etichetta "App dello Store".
+- **Aggiornamenti**:
+  - `winget upgrade` (API COM di WinGet se pratica, altrimenti analisi dell'output);
+  - aggiornamento singolo o di tutti, con avanzamento.
+- **Avvio**:
+  - fonti: chiavi `Run`/`RunOnce`, cartelle Esecuzione automatica, `StartupTask` AppX;
+  - attiva/disattiva tramite `Explorer\StartupApproved` (reversibile, come Gestione attività).
+- Avviso "N app arrivate con Windows si possono togliere" collegato al catalogo (5.7).
+
+### 5.5 Salute
+
+**Errori** (registri System e Application, ultimi 30 giorni, raggruppati per causa con timeline a 30 tacche). Riconoscimento per provider e ID evento, mai per testo:
+
+| Gruppo | Eventi | Classificazione |
+|---|---|---|
+| Schermata blu | `BugCheck` 1001, codice esadecimale + nome (tabella dei codici più comuni: 0x9F, 0x133, 0x124, 0x1E, 0x50, 0xA, 0x116…) | Da guardare |
+| Spegnimenti improvvisi | `Kernel-Power` 41: leggere `BugcheckCode` e `PowerButtonTimestamp` dall'XML | BugcheckCode 0 e pulsante 0 → "spegnimento dall'interruttore o mancanza di corrente", **innocuo se raro**. BugcheckCode diverso da 0 → collegare alla schermata blu |
+| Errori hardware | `WHEA-Logger` | Da guardare sempre |
+| Blocchi del driver video | `Display` 4101, `nvlddmkm`, `amdkmdag`, `igfx` | Da guardare |
+| Errori di disco | `disk` 7/51/153/157, `stornvme`, `storahci`, `Ntfs` | Mappare `\Device\HarddiskN` al disco fisico. **USB → "chiavetta tolta senza espellerla", innocuo.** Disco interno → da guardare |
+| Servizi che non partono | `Service Control Manager` 7000/7001/7009/7023/7031/7034 | Da guardare se ripetuti |
+| Servizi disattivati cercati da Windows | SCM 7000 su servizi in stato Disabled | **Innocuo** (effetto del debloat) |
+| Bluetooth | `BTHUSB`, `BTHPORT` | Da guardare |
+| Punti di ripristino e copie | `VSS`, `SPP`, `SystemRestore` | Da guardare |
+| Programmi che si chiudono | `Application Error` 1000, `Application Hang` 1002 | Informativo |
+| Aggiornamenti non riusciti | `AppXDeployment-Server`, `WindowsUpdateClient` 20 | Informativo |
+| Altri | `DistributedCOM` 10016 e simili | Innocuo, raggruppato |
+
+Ogni gruppo ha:
+
+- "Cosa significa";
+- "Cosa fare";
+- gli eventi grezzi;
+- il pulsante "Apri la cronologia di affidabilità" (`perfmon /rel`);
+- il pulsante **"Chiedi a Claude"** (sezione 6).
+
+**Dischi**:
+
+- `MSFT_PhysicalDisk.HealthStatus` + `MSFT_StorageReliabilityCounter` (usura %, ore di accensione, errori);
+- avviso se l'usura supera l'80% o ci sono errori.
+
+**Sicurezza e aggiornamenti**:
+
+- Defender (`MSFT_MpComputerStatus`) o antivirus di terze parti (`root\SecurityCenter2`), firewall;
+- Secure Boot, TPM (`Win32_Tpm`);
+- BitLocker e crittografia del dispositivo (`Win32_EncryptableVolume`), incluso lo stato "in attesa di attivazione";
+- **attivazione di Windows** (`SoftwareLicensingProduct` con `PartialProductKey` non nullo: `LicenseStatus`, canale OEM/Retail/Volume):
+  - spiegazione dei codici comuni (0xC004F213, 0x803F7001, 0xC004C003);
+  - apertura di Impostazioni → Attivazione;
+- Windows Update: ultimo aggiornamento installato, riavvio in sospeso.
+
+### 5.6 Primo avvio: controllo capillare del PC
+
+Il controllo legge **a fondo il sistema in uso**. Ogni valore viene confrontato con ciò che quell'hardware specifico può fare: la velocità nominale di **quei** moduli RAM, la frequenza massima di **quel** monitor, il collegamento PCIe massimo di **quella** scheda video. Non si confronta con valori generici o scritti nel codice.
+
+Ogni voce mostra:
+
+- valore attuale e valore atteso per quell'hardware;
+- pallino di stato (verde = a posto, arancio = da sistemare, grigio = informativo);
+- casella, se è applicabile da qui; altrimenti istruzioni precise con il percorso (anche nel BIOS, quando è lì che si cambia) e link alla pagina giusta;
+- espandendo la voce, la fonte tecnica del dato (classe WMI, chiave, comando).
+
+| Gruppo | Cosa si legge | Fonte | Quando è da sistemare |
+|---|---|---|---|
+| **RAM** | Per ogni modulo: produttore, codice modello, capacità, slot (`DeviceLocator`/`BankLabel`), velocità configurata e nominale, tensione configurata | `Win32_PhysicalMemory` (`ConfiguredClockSpeed`, `Speed`, `PartNumber`, `ConfiguredVoltage`); velocità nominale ricavata anche dal codice modello quando `Speed` riporta solo il JEDEC | Velocità configurata sotto la nominale → "XMP/EXPO spento", con il percorso nel BIOS. Moduli in slot sbagliati per il dual channel, moduli diversi tra loro |
+| **CPU** | Modello, core/thread, frequenza massima raggiunta, boost attivo, virtualizzazione | `Win32_Processor`, impostazione "Modalità boost del processore" del piano attivo | Boost disattivato nel piano energetico; virtualizzazione spenta (informativo: serve a HVCI e alle macchine virtuali) |
+| **Scheda video** | Per ogni GPU: modello, VRAM, driver (versione e data), **collegamento PCIe attuale e massimo** (generazione e linee), Resizable BAR, pianificazione con accelerazione hardware | `Win32_VideoController`, SetupAPI `DEVPKEY_PciDevice_CurrentLinkSpeed/Width` e `MaxLinkSpeed/Width`, `nvidia-smi -q` se NVIDIA, `HwSchMode` | Linee o generazione PCIe inferiori al massimo supportato da GPU e slot (scheda nello slot sbagliato, riser, BIOS); ReBAR spento dove verificabile |
+| **Dischi** | Per ogni disco: modello, firmware, bus, **collegamento PCIe attuale e massimo** per gli NVMe, salute, usura, TRIM, stile di partizione (GPT/MBR) | `MSFT_PhysicalDisk`, `MSFT_StorageReliabilityCounter`, SetupAPI come sopra, `fsutil behavior query DisableDeleteNotify`, `MSFT_Disk.PartitionStyle` | NVMe a velocità di collegamento ridotta; TRIM spento; usura oltre l'80% |
+| **Monitor** | Per ogni monitor: modello (EDID), risoluzione nativa, frequenza attuale e massima, tipo di collegamento, HDR supportato/attivo, VRR | `WmiMonitorID`, `EnumDisplaySettingsEx`, `QueryDisplayConfig` (tecnologia di uscita, advanced color) | Frequenza sotto la massima disponibile (applicabile da qui). In HDMI, nota se il monitor potrebbe andare più in alto in DisplayPort |
+| **Rete** | Per ogni scheda: velocità di collegamento negoziata e massima; per il Wi-Fi standard e banda | `MSFT_NetAdapter` (`Speed`), `netsh wlan show interfaces` | Ethernet negoziata sotto il massimo della scheda (es. 100 Mbps su una 2.5GbE → cavo o porta) |
+| **Firmware e sicurezza** | Produttore, versione e data del BIOS, UEFI, Secure Boot, TPM (versione e stato), VBS e Integrità della memoria, protezione DMA del kernel | `Win32_BIOS`, `Win32_Tpm`, `Win32_DeviceGuard`, registro `SecureBoot\State` | Secure Boot o TPM spenti; avvio in modalità legacy |
+| **Dispositivi** | Tutti i dispositivi con problemi o senza driver | `Win32_PnPEntity` con `ConfigManagerErrorCode` diverso da 0 | Sempre da sistemare, con il codice d'errore spiegato |
+| **Driver** | Scheda video, chipset, rete, audio, Bluetooth: versione e data | `Win32_PnPSignedDriver` | Informativo: "più vecchio di un anno" se lo è, link alla pagina del produttore. Nessuna versione scritta nel codice, nessun download automatico |
+| **Energia** | Piano attivo e sue impostazioni principali; sospensione e spegnimento schermo (AC e, sui portatili, DC); ibernazione e Avvio rapido | Power API, `powercfg /a` | Piano consigliato **Bilanciato**. Sospensione e schermo: **mostra i valori attuali di sistema** e permette di cambiarli, nessun valore consigliato |
+| **Windows** | Edizione, build, attivazione, BitLocker/crittografia, Protezione sistema e numero di punti di ripristino, file di paging, Windows Update, riavvio in sospeso | Come in 5.5 | Attivazione mancante; Protezione sistema spenta |
+| **Gioco** | Modalità gioco | `GameBar\AutoGameModeEnabled` | Spenta |
+
+#### Riferimento: "come deve essere il PC"
+
+- Pulsante **"Salva come riferimento"**: registra in `reference.json` tutti i valori letti dal controllo, sul PC in cui gira l'app.
+- Pulsante **"Confronta col riferimento"**: elenca ogni differenza rispetto allo stato salvato. Esempi:
+  - RAM da 6400 a 4800 MT/s;
+  - Resizable BAR spento;
+  - Secure Boot spento;
+  - GPU da PCIe 5.0 x8 a 4.0 x8;
+  - monitor da 160 a 60 Hz;
+  - nuova versione del BIOS.
+  
+  Se non ci sono differenze, mostra "Tutto come previsto".
+- Serve soprattutto **dopo un aggiornamento del BIOS** (che riporta tutto ai valori di fabbrica), dopo un aggiornamento grande di Windows o dei driver.
+- Il riferimento appartiene a quel PC: se l'exe gira su un altro PC (modello diverso), l'app lo dice e propone di crearne uno nuovo.
+
+Scheda **App preinstallate e programmi**: lista del catalogo (5.7).
+
+### 5.7 Catalogo debloat e QoL
+
+Formato di ogni voce (`data/catalog.json`, incorporato nell'exe):
+
+```json
+{
+  "id": "start.disable-recommendations",
+  "title": "Start senza consigli",
+  "explanation": "Toglie dalla parte bassa di Start i file e le app consigliati.",
+  "group": "start",
+  "risk": "low",
+  "suggested": true,
+  "advanced": false,
+  "minBuild": 22621,
+  "requiresAdmin": false,
+  "operations": [
+    { "type": "registry", "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_IrisRecommendations", "kind": "DWord", "value": 0 }
+  ],
+  "check": "all-operations-match",
+  "windowsDefault": [
+    { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_IrisRecommendations", "deleteValue": true }
+  ]
+}
+```
+
+- `suggested`: preselezionata come "da sistemare" per chiunque (pallino arancio se non applicata).
+- Le voci con `suggested: false` compaiono comunque, non spuntate e con pallino grigio: le sceglie l'utente.
+- Pulsante **"Seleziona tutto"** per gruppo, per chi vuole il massimo.
+
+**Comportamento della lista: visione d'insieme completa.**
+
+- Si mostrano **sempre tutte** le voci, livello Avanzato compreso (tranne quelle non valide per la build in uso).
+- **Spuntata = modifica attiva / app tolta.**
+- Stati delle voci:
+  - già nello stato desiderato: già spuntate, pallino verde "già a posto";
+  - da applicare: non spuntate.
+- Togliendo la spunta a una voce attiva si propone il **ripristino del valore originale di Windows**. Per le app tolte, la reinstallazione avviene tramite winget (sorgente `msstore`) o lo Store; se lo Store è stato tolto, prima lo si reinstalla con `wsreset -i`.
+- Contatore in alto ("4 voci da sistemare · 11 già a posto su 22").
+
+**Contenuto** (verificare ogni chiave e ogni nome di pacchetto su Windows 11 attuale, indicando sempre il valore predefinito di Windows):
+
+- **App preinstallate: bloat** (`suggested: true`):
+  - Power Automate, Clipchamp, Microsoft News, Meteo, Solitaire, Suggerimenti/Get Help, Mappe, To Do, Family, Outlook (nuovo), Teams personale, Copilot;
+  - Bing Search, Microsoft 365 (Office Hub), OneNote preinstallato, Collegamento al telefono, Dev Home, Film e TV, Feedback Hub.
+- **App Xbox e giochi** (`suggested: false`, Francesco le toglie tutte):
+  - Xbox, Xbox Game Bar, Xbox Identity Provider, Gaming Services, Xbox TCUI, Xbox Game Speech Window.
+  - Insieme alla Game Bar si disattivano **GameDVR e la registrazione** (`AppCaptureEnabled = 0`, `GameDVR_Enabled = 0`), altrimenti Windows mostra il popup "ms-gamingoverlay" premendo Win+G o il tasto del controller.
+  - Avviso: chi usa Game Pass o giochi del Microsoft Store ne ha bisogno.
+- **App Microsoft utili** (`suggested: false`, si possono togliere):
+  - Foto, Paint, Strumento di cattura, Registratore di suoni, Fotocamera, Allarmi e orologio, Sticky Notes, Assistenza rapida, Lettore multimediale, Calcolatrice, Blocco note, Terminale.
+- **Mai rimovibili** (non compaiono nel catalogo):
+  - App Installer (winget, serve all'app);
+  - Sicurezza di Windows;
+  - WebView2;
+  - estensioni dei codec (HEIF, HEVC, VP9, WebP, AV1, Raw);
+  - framework (VCLibs, UI.Xaml, .NET Native);
+  - componenti di Start e della shell.
+- **Start e barra**: consigli in Start, app consigliate, Bing/ricerca web in Start, Widget, pulsante Copilot, notizie nella schermata di blocco, suggerimenti e "fun facts".
+- **Privacy e pubblicità**: ID pubblicità, contenuti suggeriti (`ContentDeliveryManager`), esperienze personalizzate, suggerimenti dopo gli aggiornamenti.
+- **Telemetria**: livello minimo consentito (`AllowTelemetry = 1` su Pro; su Home il criterio è limitato), feedback richiesti mai.
+- **Esplora file**: mostra estensioni, apri su "Questo PC", niente contenuti suggeriti.
+- **Recall/AI**, se presenti nella build: disattivati.
+
+#### Livello Avanzato
+
+Sempre visibile, in un gruppo separato con badge rosso "Avanzato". Le voci non sono mai preselezionate; compaiono spuntate solo se già attive. Prima di applicarle servono:
+
+- un punto di ripristino **riuscito** (sezione 5.9);
+- una seconda conferma con effetto, rischio e modo di tornare indietro per ogni voce.
+
+| Voce | Effetto tangibile | Rischio / contro | Come si applica | Annullamento |
+|---|---|---|---|---|
+| Disinstalla **OneDrive** | Niente sincronizzazione in background né richieste di accesso | Si perde la sincronizzazione. Se Desktop, Documenti o Immagini puntano dentro OneDrive (`User Shell Folders`) o ci sono file solo online, **avviso esplicito** con l'elenco delle cartelle e del numero di file solo online, più le istruzioni per riportare le cartelle in locale prima di procedere | `OneDriveSetup.exe /uninstall` + criterio `DisableFileSyncNGSC` | Reinstallazione da microsoft.com/onedrive, ripristino delle chiavi |
+| Disinstalla **Microsoft Edge** e i suoi resti (consentito nel SEE) | Niente processi, collegamenti, richieste di diventare predefinito o "importazioni" da Edge | Restano per forza **WebView2** e il suo aggiornatore (`MicrosoftEdgeUpdate`), che servono ad altre app. Prima di procedere: verificare la regione SEE (scelta all'installazione di Windows) e che ci sia **un altro browser impostato come predefinito** | Disinstallazione ufficiale consentita nel SEE; poi rimozione dei collegamenti rimasti (Start, desktop, barra) e dei criteri di Edge non più usati; criteri contro la reinstallazione se serve | Reinstallazione da microsoft.com/edge |
+| Togli il **Microsoft Store** | Meno Microsoft, niente aggiornamenti automatici delle app dello Store | Le app dello Store non si installano né si aggiornano più | Rimozione del pacchetto `Microsoft.WindowsStore` **e della sorgente `msstore` di winget** (`winget source remove msstore`), altrimenti winget continua a chiedere di accettarne i termini | `wsreset -i` e `winget source reset --force` |
+| Disattiva **ibernazione e Avvio rapido** | Libera circa il 40% della RAM su disco (`hiberfil.sys`); spegnimenti "veri" | Niente ibernazione; avvio da spento un po' più lento. Sui portatili: avvisare che si perde l'ibernazione a batteria scarica | `powercfg /h off` | `powercfg /h on` |
+| Disattiva lo **spazio riservato** | Libera circa 7 GB | Aggiornamenti a rischio con disco quasi pieno: sconsigliato sotto i 50 GB liberi | `DISM /Online /Set-ReservedStorageState /State:Disabled` | `/State:Enabled` |
+| Disattiva **Integrità della memoria** (HVCI) | Qualche percento di FPS in alcuni giochi | Meno protezione contro driver malevoli; alcuni anti-cheat la richiedono | `HypervisorEnforcedCodeIntegrity\Enabled = 0` + riavvio; stato reale da `Win32_DeviceGuard` | `Enabled = 1` + riavvio |
+| **Escludi i driver da Windows Update** | Windows Update non sostituisce più i driver installati a mano | Driver da aggiornare a mano | `ExcludeWUDriversInQualityUpdate = 1` (Pro) | Valore eliminato |
+| **Blocca la versione di Windows** | Niente aggiornamenti di funzionalità a sorpresa; la sicurezza continua | Nuove funzioni solo sbloccando | `TargetReleaseVersion`, `ProductVersion`, `TargetReleaseVersionInfo` (Pro) | Eliminare i tre valori |
+| Disattiva il servizio **DiagTrack** | Telemetria minima anche lato servizio | Hub di Feedback e alcune diagnostiche non funzionano | Servizio su Disabilitato e fermato | Tipo di avvio originale dallo snapshot |
+
+#### Esclusi: rischiosi con effetto trascurabile
+
+- Disattivare SysMain.
+- Tweak di rete (Nagle, TCP).
+- `bcdedit` su HPET e timer.
+- Disattivare il core parking.
+- Piano "Prestazioni eccellenti".
+- Disattivare la compressione della memoria o il file di paging.
+- Disattivare le mitigazioni Spectre/Meltdown.
+- Disattivare SmartScreen, UAC, Defender o Windows Update.
+- Rimuovere WebView2.
+- Pulitori di registro.
+
+### 5.8 Posta (funzione obbligatoria, **più caselle**)
+
+La sezione Posta è **sempre presente** nella barra laterale e deve essere **semplice da configurare** su qualsiasi PC.
+
+**Configurazione guidata al primo avvio della sezione.** Ogni utente usa **il proprio client OAuth** nel proprio progetto Google Cloud: nell'exe non c'è nessun client di Francesco, quindi chi riceve l'app non dipende da lui. La guida è una procedura a passi dentro l'app:
+
+1. **Crea il progetto**: pulsante che apre la Google Cloud Console sulla creazione progetto; nome suggerito "MegaDebloater".
+2. **Attiva la Gmail API**: pulsante che apre la pagina della Gmail API nella Libreria.
+3. **Configura la schermata di consenso** (Google Auth Platform):
+   - tipo **Esterno**;
+   - nome dell'app ed email;
+   - aggiungere sé stessi come **utente di prova**.
+4. **Crea il client OAuth**: tipo **App desktop**, poi scarica il file JSON.
+5. **Carica il file nell'app**: selezione del `client_secret_*.json` scaricato. L'app lo controlla e lo salva cifrato in `MegaDebloater_data\mail\`.
+6. **Collega la casella**: si apre il browser, si accetta, si torna all'app. Google mostrerà "App non verificata": è normale per un'app personale; si prosegue con "Avanzate" → "Vai a MegaDebloater".
+
+Per ogni passo:
+
+- testo breve con quello che si deve vedere;
+- pulsante "Apri la pagina";
+- casella "Fatto".
+
+Le schermate della Console cambiano spesso: i testi della guida stanno nel catalogo e si correggono senza toccare il codice. La guida resta riapribile da Impostazioni.
+
+**Scadenza dei 7 giorni.**
+
+- Finché il progetto Google è in stato **Testing**, i token scadono dopo 7 giorni. L'app se ne accorge e chiede di ricollegare la casella con un clic.
+- La guida spiega l'alternativa: **pubblicare l'app** ("In produzione") senza verifica.
+  - È consentito per uso personale, sotto i 100 utenti, con la schermata "App non verificata".
+  - Elimina la scadenza dei 7 giorni.
+  - Se la Console non permette di pubblicare (pulsante disattivato), si resta in Testing.
+- Gli account Google Workspace (es. università) possono bloccare le app non verificate: se succede, l'app lo spiega con il messaggio d'errore di Google.
+
+**Più caselle Gmail.**
+
+- Ogni casella ha il proprio token cifrato con DPAPI.
+- Un selettore in alto sceglie una casella o "Tutte le caselle".
+- Si aggiungono e si scollegano dalla sezione stessa o da Impostazioni.
+
+**Collegamento tecnico.** OAuth per app desktop con PKCE, redirect `http://127.0.0.1:<porta>` con listener Winsock, chiamate REST con WinHTTP.
+
+**Permessi richiesti:**
+
+- `gmail.readonly` per l'analisi: solo `format=metadata` con `From`, `Subject`, `Date`, `List-Unsubscribe`, `List-Unsubscribe-Post` ed etichette, **mai il corpo**;
+- `gmail.modify` per il Cestino;
+- `gmail.settings.basic` per Blocca (crea un filtro Gmail);
+- niente `gmail.send`.
+
+**Analisi:**
+
+- raggruppa per mittente: mail aperte (senza etichetta `UNREAD`), ultima mail, dimensione, scheda (Principale, Promozioni, Aggiornamenti);
+- periodo 3/6/12 mesi, massimo 5.000 mail per casella;
+- richieste in batch, entro i limiti di quota.
+
+**Disiscrizione:**
+
+- **RFC 8058 one-click** (POST HTTPS all'URL di `List-Unsubscribe` quando c'è `List-Unsubscribe-Post: List-Unsubscribe=One-Click`);
+- altrimenti si mostra il link da aprire nel browser;
+- mai link non HTTPS;
+- conferma con l'elenco dei metodi.
+
+**Azioni:** Nel cestino (reversibile 30 giorni), Blocca (filtro Gmail), "Scollega la casella".
+
+### 5.9 Cronologia, annullamento e punti di ripristino
+
+- Ogni azione viene registrata con data, sezione, descrizione, elementi toccati, spazio liberato e snapshot dei valori precedenti.
+- "Annulla le modifiche" vale per tweak, energia, schermo e voci di avvio. Le app tolte si reinstallano (5.7). I file cancellati non si recuperano: dirlo nella conferma.
+- **Punto di ripristino** prima di ogni gruppo di tweak o rimozione di app. Da gestire con attenzione:
+  - su un'installazione pulita la **Protezione sistema è spesso spenta**: l'app lo rileva e propone di attivarla su C: (con conferma, 5–10% del disco);
+  - Windows crea al massimo **un punto ogni 24 ore** (`SystemRestorePointCreationFrequency`, default 1440 minuti): l'app imposta il valore a 0 (DWORD in `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore`) prima di crearlo e registra la modifica in Cronologia;
+  - dopo la creazione, l'app **verifica** che il punto esista davvero. Se manca, lo dice chiaramente e chiede se procedere senza; per il livello Avanzato non si procede.
+
+### 5.10 Impostazioni
+
+- Percorsi esclusi dalla pulizia.
+- Categorie selezionate di default.
+- Caselle Gmail collegate (aggiungi, scollega) e client OAuth caricato (sostituisci), guida della Posta riapribile.
+- Versione dell'app.
+
+**Nessun** promemoria, attività pianificata, avvio automatico, notifica o aggiornamento automatico.
+
+---
+
+## 6. Funzioni aggiuntive
+
+1. **Classificatore di eventi intelligente**: le regole della 5.5 per distinguere spegnimenti dall'interruttore da crash ed errori USB da errori del disco interno.
+2. **Integrazione con Claude Code**: l'app comunica con Claude Code in due modi, entrambi in **sola lettura**. Claude Code legge e consiglia; ogni modifica passa sempre dall'interfaccia con anteprima e conferma. Unica eccezione: il debloat della NVIDIA App (punto 3).
+   - **Modalità rapporto da riga di comando**: `MegaDebloater.exe --report [--section <nome>] [--format md|json] [--out <file>]`.
+     - Non apre finestre e non richiede elevazione.
+     - Scrive su stdout, se l'exe è stato lanciato con l'output rediretto, oppure nel file indicato.
+     - Contenuto:
+       - versione dell'app;
+       - hardware, Windows, driver;
+       - salute: gruppi di errori con eventi grezzi recenti, dischi, sicurezza, attivazione;
+       - stato del catalogo;
+       - Primo avvio;
+       - spazio pulibile;
+       - cronologia delle modifiche.
+     - I dati che richiedono l'amministratore sono marcati "non letto: serve amministratore".
+     - Il sottosistema resta Windows: usare `AttachConsole(ATTACH_PARENT_PROCESS)` o gli handle ereditati.
+     - Così Claude Code può interrogare lo stato del PC in qualsiasi momento, anche durante lo sviluppo per verificare i dati letti.
+   - **Pulsante "Chiedi a Claude"**: in Salute (per ogni gruppo di errori e in generale), in Primo avvio e in Panoramica.
+     - Scrive il rapporto in `MegaDebloater_data\claude\report.md`, insieme a un `CLAUDE.md` che spiega cos'è il rapporto, come rigenerarlo con `--report` e la regola "non applicare modifiche al sistema senza chiedere".
+     - Se trova Claude Code (`claude` nel PATH o in `%USERPROFILE%\.local\bin\claude.exe`), apre Windows Terminal in quella cartella con `claude "<domanda precompilata>"`, ad esempio "Leggi report.md e spiegami il gruppo «Blocchi del driver video»: cosa significa e cosa devo fare?".
+     - Se Claude Code non è installato, il pulsante resta visibile ma spiega che Claude Code non è stato trovato e apre la pagina ufficiale di installazione. Nessun rapporto da mandare ad altri.
+3. **Debloat della NVIDIA App con Claude Code.** La NVIDIA App **resta installata**: Francesco la usa. MegaDebloater avvia Claude Code collegato alla NVIDIA App, e Claude Code la ripulisce dalle funzioni che l'utente non usa.
+
+   **Collegamento.**
+   - Dalla versione 11.0.9 (ottobre 2026) la NVIDIA App ha un server MCP locale su `http://127.0.0.1:13508/mcp`.
+   - Si attiva con NVIDIA App → Impostazioni → Funzionalità → "Consenti agli agenti IA di controllare NVIDIA App" (nome da verificare nella versione italiana).
+   - In alternativa c'è il ponte stdio `C:\Program Files\NVIDIA Corporation\NVIDIA App\McpServer\NvAppMcpServer.exe`.
+
+   **Il flusso** (pulsante "Ripulisci la NVIDIA App con Claude", visibile solo se c'è la NVIDIA App):
+   1. MegaDebloater controlla che Claude Code sia installato e che il server risponda: un processo NVIDIA in ascolto sulla porta 13508 (`GetExtendedTcpTable`). Se il server è spento, spiega dove attivarlo e aspetta.
+   2. Prepara la cartella di lavoro `MegaDebloater_data\claude\nvidia\` con:
+      - `.mcp.json` per Claude Code:
+        ```json
+        { "mcpServers": { "nvidia-app": { "type": "http", "url": "http://127.0.0.1:13508/mcp" } } }
+        ```
+      - un `CLAUDE.md` con obiettivo, elenco delle funzioni da valutare, regole e formato del registro delle modifiche;
+      - il rapporto `--report` della sezione hardware e driver.
+   3. Apre Windows Terminal in quella cartella con `claude "Ripulisci la NVIDIA App seguendo CLAUDE.md"`.
+      - Claude Code gira nella **modalità permessi normale**: chiede conferma per ogni strumento MCP e per ogni comando.
+      - Non usare mai la modalità che salta i permessi.
+
+   **Cosa dice `CLAUDE.md` a Claude Code.**
+   - Prima chiedere all'utente quali funzioni usa (registrazione, Instant Replay, filtri, overlay statistiche, ottimizzazione giochi, DLSS override, RTX HDR, G-Assist, laptop). Poi proporre un piano e applicarlo solo dopo il suo sì.
+   - **Strumenti MCP disponibili**: 12, di cui 6 in sola lettura e 6 che modificano. Le azioni utili al debloat sono poche:
+     - Instant Replay e highlights spenti (`nvapp_overlay_capture`);
+     - filtri e Dynamic Vibrance spenti (`nvapp_overlay_configure_filters`);
+     - overlay delle statistiche nascosto (`nvapp_overlay_configure_stats`);
+     - lettura di stato, driver e giochi installati.
+     
+     Gli strumenti dell'overlay rispondono `overlay_not_available` se l'overlay è spento.
+   - **Il resto non è esposto dal server MCP**: condivisione dati, overlay generale, filtri di gioco e modalità foto, funzioni beta, G-Assist, avvio con Windows, notifiche. Claude Code lo fa con i suoi strumenti:
+     - cerca dove la versione installata salva quelle impostazioni (`%LOCALAPPDATA%\NVIDIA Corporation`, `%PROGRAMDATA%\NVIDIA Corporation`, `HKCU`/`HKLM\SOFTWARE\NVIDIA Corporation`);
+     - le modifica solo se il formato è chiaro e con la NVIDIA App chiusa;
+     - altrimenti dice all'utente esattamente dove cliccare.
+   - **Mai toccati**: il driver, il Pannello di controllo NVIDIA, il servizio `NVIDIA Display Container LS`, PhysX, l'audio HDMI/DP.
+   - **Registro delle modifiche**: scrivere ogni modifica, con valore prima → dopo, in `changes.json` nella cartella di lavoro. MegaDebloater lo importa in Cronologia come "Modifiche fatte da Claude Code" (sola visualizzazione; per annullarle si richiama Claude con lo stesso file).
+   - **Alla fine**: chiedere all'utente se spegnere di nuovo il server per agenti. Finché è acceso, qualsiasi programma in esecuzione sul PC può collegarsi; l'interruttore si spegne solo dall'interfaccia della NVIDIA App.
+
+   **Dopo gli aggiornamenti.** Gli aggiornamenti dei driver e della NVIDIA App possono riattivare queste funzioni. "Confronta col riferimento" (5.6) segnala le differenze che riesce a leggere; poi basta rilanciare il flusso.
+
+4. **Attivazione e BitLocker** sempre visibili in Sicurezza, con spiegazione dei codici d'errore comuni.
+
+Escluse su richiesta di Francesco:
+
+- promemoria e manutenzione pianificata;
+- temperature;
+- versione semplice e puntine;
+- tema chiaro;
+- programmi consigliati da installare;
+- modalità "solo prova";
+- rapporto HTML o rapporto da mandare ad altri (sostituiti dall'integrazione con Claude Code);
+- cartella dati di riserva in `%LOCALAPPDATA%`;
+- modalità esperto o funzioni nascoste: chi usa l'app è considerato un utente esperto.
+
+---
+
+## 7. Regole di sicurezza per l'agente
+
+1. **Mai** cancellare, disinstallare o modificare senza anteprima e conferma esplicita.
+2. **Mai** disattivare Windows Update, Defender o il firewall, rimuovere servizi di sistema o modificare file in `C:\Windows\System32`. Uniche eccezioni: le voci del livello Avanzato (5.7), con conferma doppia, punto di ripristino verificato e annullamento.
+3. Ogni tweak ha uno **snapshot** e un **annullamento** testato.
+4. **Punto di ripristino verificato** prima dei gruppi di modifiche al sistema (5.9).
+5. Le cancellazioni saltano i file in uso e non seguono junction e collegamenti simbolici.
+6. Nessuna rete in background, nessuna telemetria, nessun download ed esecuzione di script remoti.
+7. **Niente Windows Sandbox** (scelta di Francesco). Le funzioni che modificano il sistema si provano sul PC reale, così:
+   - prima con i test automatici sul registro finto;
+   - poi una voce alla volta, con punto di ripristino verificato;
+   - per ogni voce, verificare che l'annullamento riporti lo stato esatto di prima (confronto dello snapshot);
+   - le voci Avanzate per ultime.
+8. La modalità `--report` è **solo lettura**: non deve mai modificare nulla.
+9. Log leggibile di ogni operazione in `MegaDebloater_data\logs`.
+10. Nessun valore specifico del PC di Francesco scritto nel codice (principio 6).
+
+---
+
+## 8. Ambiente di sviluppo
+
+- **Dove**: su Windows, sul PC di Francesco, con **Claude Code installato direttamente su Windows**, in una cartella di progetto con Git. L'app si compila, si esegue e si prova lì.
+- **Editor: VSCodium**, niente IDE Visual Studio. Estensioni da Open VSX:
+  - **clangd**: completamento e diagnostica da `compile_commands.json`;
+  - **CMake Tools**: rileva il kit MSVC.
+  
+  L'estensione C/C++ di Microsoft non è utilizzabile su VSCodium.
+- **Toolchain: MSVC** dai **Build Tools for Visual Studio 2026**:
+  - carico di lavoro "Strumenti di compilazione C++" con i componenti consigliati: MSVC x64, Windows 11 SDK, strumenti CMake con CMake e Ninja;
+  - si compila dal **Developer PowerShell for VS**, oppure da VSCodium con il kit MSVC di CMake Tools.
+- **Librerie Windows da collegare**: `wevtapi`, `wbemuuid`, `winhttp`, `ws2_32`, `crypt32`, `powrprof`, `srclient`, `d3d11`, `dxgi`, `windowsapp`.
+- **Build**:
+  - comandi: `cmake --preset release` e `cmake --build --preset release` (preset `debug` per lo sviluppo);
+  - flag: `/O2 /MT /permissive- /utf-8 /std:c++20`, `CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded`, `CMAKE_EXPORT_COMPILE_COMMANDS=ON`;
+  - sottosistema Windows;
+  - manifest incorporato: DPI per-monitor v2, Common Controls v6, `asInvoker`;
+  - icona.
+- **Git** per il versionamento. Niente Windows Sandbox né macchine virtuali.
+- **Immagini dell'interfaccia per l'agente** (aggiunto in M0): `MegaDebloater.exe --screenshot <cartella> [--scale 100,150,200] [--size 1280x840]` disegna ogni pagina fuori schermo e salva un PNG per pagina e per scala, senza finestre né UAC, in sola lettura. Così Claude Code controlla la grafica da solo. Per catturare la finestra vera (che gira da amministratore e va in primo piano) c'è `tools\screenshot.ps1`.
+- **Risultato**: `MegaDebloater.exe` singolo, di pochi MB.
+
+---
+
+## 9. Tappe di sviluppo e criteri di accettazione
+
+| Tappa | Contenuto | Fatto quando |
+|---|---|---|
+| **M0 Base** | Progetto CMake + Ninja con MSVC, finestra Win32 + DX11 + ImGui, font con riserva, tema scuro, DPI, barra laterale con le sezioni vuote, rilancio elevato all'avvio, cartella dati accanto all'exe (errore chiaro se non scrivibile), log, versione | Un solo exe che si avvia all'istante con un solo UAC, è nitido su ogni DPI e a riposo non usa CPU |
+| **M1 Lettura + rapporto** | Panoramica con dischi, Salute (errori raggruppati, dischi, sicurezza, attivazione, BitLocker), controllo capillare di Primo avvio in sola lettura, riferimento (salva e confronta), `--report` in md e json | Sul PC di Francesco i dati sono corretti (7800X3D, RTX 5060 Ti PCIe 5.0 x8, 32 GB a 6400 in dual channel, Netac NVMe PCIe 4.0 x4, LAN 2.5 Gbps, 160 Hz in DisplayPort, Kernel-Power 41 e disk 51 USB innocui). Salvato il riferimento, il confronto dice "Tutto come previsto". Claude Code lancia `--report` e legge il risultato senza UAC. |
+| **M2 Pulizia** | Categorie della 5.2 compresi browser rilevati e cache conda/pip/npm, calcolo dimensioni, anteprima, esecuzione, riepilogo, Cestino a parte, cronologia | Libera spazio senza errori, salta i file in uso, i numeri prima e dopo tornano |
+| **M3 Posta** | Configurazione guidata con client OAuth proprio, modulo Gmail multi-casella della 5.8 | Seguendo solo la guida dell'app, da un progetto Google nuovo si arriva alla casella collegata. Due caselle collegate; analisi di 1 anno, one-click, Cestino e Blocca funzionano; il nuovo accesso dopo i 7 giorni richiede un clic |
+| **M4 Configura** | Motore tweak con snapshot e annullamento, punto di ripristino verificato (5.9), voci applicabili di Primo avvio, catalogo completo con livello Avanzato | Ogni voce si applica e si annulla tornando esattamente allo stato precedente (test con registro finto + prova sul PC reale, una voce alla volta, con punto di ripristino verificato) |
+| **M5 Programmi** | Installati con disinstallazione, Avvio reversibile, Aggiornamenti via winget, rimozione app del catalogo e reinstallazione | Disinstalla, aggiorna, riattiva le voci di avvio; un'app tolta si reinstalla |
+| **M6 Rifinitura** | Spazio, Impostazioni, pulsante "Chiedi a Claude", flusso "Ripulisci la NVIDIA App con Claude" (6.3), README d'uso | "Chiedi a Claude" apre Claude Code con la domanda giusta; senza Claude Code rimanda alla pagina di installazione |
+| **M7 Chiusura** | Rifinitura grafica fedele agli screenshot, prova completa su almeno un altro PC (meglio un portatile) | L'app copre tutto il piano e funziona su un PC diverso da quello di Francesco |
+
+Ogni tappa si chiude con:
+
+- build pulita;
+- test verdi;
+- breve nota per Francesco su cosa provare e come;
+- commit Git.
+
+---
+
+## 10. Come avviare l'agente
+
+1. Sul PC Windows installa gli strumenti di sviluppo (lista a parte), crea una cartella vuota (es. `C:\Progetti\MegaDebloater`) e copiaci questo file come `docs/PIANO.md`.
+2. Avvia Claude Code in quella cartella e dagli questo messaggio:
+
+> Leggi `docs/PIANO.md`. È il piano completo di un'app Windows che voglio costruire con te. Prima di scrivere codice, riassumimi in poche righe cosa hai capito, elencami i dubbi aperti e proponimi eventuali correzioni al piano. Poi realizza solo la tappa **M0**, fermati e dimmi come provarla. Lavora una tappa alla volta, aspettando il mio via prima di passare alla successiva, e rispetta sempre le regole di sicurezza della sezione 7.
+
+3. Rivedi ogni tappa sul PC reale prima di dare il via alla successiva.
+
+### Ordine di lavoro sul PC
+
+- Gli strumenti di sviluppo si installano **sul PC già pulito da Rufus, prima del debloat**.
+- **Tutto ciò che passa da winget o dallo Store va installato prima di togliere il Microsoft Store.**
+- MegaDebloater tocca solo le voci del suo catalogo e cache e file temporanei, **mai** i programmi installati dall'utente. Git, VSCodium, Build Tools e Claude Code compaiono in Programmi come normali programmi.
+- La cartella del progetto è esclusa dalla Pulizia.
+
+### Decisioni ancora aperte
+
+- ~~**Windows 10**~~ — **Deciso**: Windows 10 non interessa, l'app è solo per Windows 11. Nessun lavoro né prova dedicati a Windows 10.
