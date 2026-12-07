@@ -1,8 +1,13 @@
 #pragma once
 
+#include "core/status.h"
+
 #include <imgui.h>
 
+#include <array>
+#include <initializer_list>
 #include <string>
+#include <vector>
 
 namespace md::ui {
 
@@ -23,6 +28,13 @@ inline constexpr char32_t kCheckMark = 0xE73E;
 inline constexpr char32_t kFolderOpen = 0xE838;
 inline constexpr char32_t kShield = 0xEA18;
 inline constexpr char32_t kAdmin = 0xE7EF;
+inline constexpr char32_t kChevronDown = 0xE70D;
+inline constexpr char32_t kChevronUp = 0xE70E;
+inline constexpr char32_t kChevronRight = 0xE76C;
+inline constexpr char32_t kRefresh = 0xE72C;
+inline constexpr char32_t kSave = 0xE74E;
+inline constexpr char32_t kCompare = 0xE8AB;
+inline constexpr char32_t kOpenExternal = 0xE8A7;
 } // namespace icon
 
 // UTF-8 encoding of a single code point, for ImGui text.
@@ -50,5 +62,36 @@ bool secondary_button(const char* label);
 
 // Sidebar entry: rounded highlight, accent pill when selected, icon and label.
 bool nav_item(const char* id, char32_t code_point, const char* label, bool selected);
+
+// Title inside a card (semibold, subtitle size).
+void card_title(const char* text);
+
+// Dot colour of a status: green, orange, grey.
+ImVec4 status_color(Status s);
+
+// Row of text tabs with an accent underline under the current one. Returns true when it changes.
+bool tab_bar(const char* id, const std::vector<std::string>& labels, int& current);
+
+// 30 small bars, one per day, oldest on the left; days with events are taller and coloured.
+void timeline(const char* id, const std::array<int, 30>& per_day, const ImVec4& color, ImVec2 size);
+
+struct BarSegment {
+    double fraction = 0;   // of the whole bar
+    ImVec4 color;
+    std::string label;     // drawn inside when it fits
+};
+// Rounded bar split into segments; what is left on the right is free space, hatched.
+void segment_bar(const char* id, const std::vector<BarSegment>& segments, float height);
+
+// Small coloured square (or hatched) followed by a label, on the same line as what follows.
+void legend_item(const ImVec4& color, const char* label, bool hatched = false);
+
+// Clickable full-width row: status dot, title on the left, value on the right (both wrap),
+// chevron. Returns true when clicked. `value_color` defaults to the secondary text colour.
+bool expandable_row(const char* id, const ImVec4& dot, const char* title, const char* value, bool expanded,
+                    const ImVec4& value_color = ImVec4(0, 0, 0, 0));
+
+// Heading for a block inside an expanded row ("Cosa significa").
+void small_heading(const char* text);
 
 } // namespace md::ui

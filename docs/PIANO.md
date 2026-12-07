@@ -372,7 +372,7 @@ Il controllo legge **a fondo il sistema in uso**. Ogni valore viene confrontato 
 Ogni voce mostra:
 
 - valore attuale e valore atteso per quell'hardware;
-- pallino di stato (verde = a posto, arancio = da sistemare, grigio = informativo);
+- pallino di stato (verde = a posto, arancio = da sistemare, giallo = avviso, cioè meno urgente di «da sistemare» (per esempio un driver non installato per una funzione opzionale), grigio = informativo);
 - casella, se è applicabile da qui; altrimenti istruzioni precise con il percorso (anche nel BIOS, quando è lì che si cambia) e link alla pagina giusta;
 - espandendo la voce, la fonte tecnica del dato (classe WMI, chiave, comando).
 

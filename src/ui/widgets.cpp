@@ -3,6 +3,8 @@
 #include "ui/fonts.h"
 #include "ui/theme.h"
 
+#include <algorithm>
+
 namespace md::ui {
 
 std::string glyph(char32_t cp)
@@ -136,6 +138,210 @@ bool nav_item(const char* id, char32_t cp, const char* label, bool selected)
     dl->AddText({ pos.x + px(14), ty }, ImGui::GetColorU32(selected ? color::kAccentText : color::kText), icon_utf8.c_str());
     dl->AddText({ pos.x + px(46), ty }, ImGui::GetColorU32(color::kText), label);
     return pressed;
+}
+
+void card_title(const char* text)
+{
+    ImGui::PushFont(fonts().semibold, font_size::kSubtitle);
+    ImGui::TextUnformatted(text);
+    ImGui::PopFont();
+    ImGui::Dummy({ 0, px(2) });
+}
+
+ImVec4 status_color(Status s)
+{
+    switch (s) {
+    case Status::Ok: return color::kOk;
+    case Status::Attention: return color::kAttention;
+    case Status::Warning: return color::kWarning;
+    default: return color::kInfo;
+    }
+}
+
+bool tab_bar(const char* id, const std::vector<std::string>& labels, int& current)
+{
+    ImGui::PushID(id);
+    bool changed = false;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float gap = px(28);
+    const float underline = px(3);
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float line_h = ImGui::GetTextLineHeight();
+    float x = origin.x;
+    for (int i = 0; i < static_cast<int>(labels.size()); ++i) {
+        const bool selected = i == current;
+        ImGui::PushFont(selected ? fonts().semibold : nullptr, 0.0f);
+        const ImVec2 size = ImGui::CalcTextSize(labels[i].c_str());
+        ImGui::SetCursorScreenPos({ x, origin.y });
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("##tab", { size.x, line_h + px(12) })) {
+            changed = current != i;
+            current = i;
+        }
+        const bool hovered = ImGui::IsItemHovered();
+        ImGui::PopID();
+        const ImVec4 col = selected ? color::kText : (hovered ? color::kText : color::kTextSecondary);
+        dl->AddText({ x, origin.y }, ImGui::GetColorU32(col), labels[i].c_str());
+        if (selected)
+            dl->AddRectFilled({ x, origin.y + line_h + px(6) }, { x + size.x, origin.y + line_h + px(6) + underline },
+                              ImGui::GetColorU32(color::kAccentText), underline * 0.5f);
+        ImGui::PopFont();
+        x += size.x + gap;
+    }
+    // Thin line under the whole bar.
+    const float y = origin.y + line_h + px(6) + underline;
+    dl->AddLine({ origin.x, y }, { origin.x + ImGui::CalcItemWidth(), y }, ImGui::GetColorU32(color::kBorder), px(1));
+    ImGui::SetCursorScreenPos({ origin.x, y + px(14) });
+    ImGui::Dummy({ 0, 0 });
+    ImGui::PopID();
+    return changed;
+}
+
+void timeline(const char* id, const std::array<int, 30>& per_day, const ImVec4& col, ImVec2 size)
+{
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    ImGui::Dummy(size);
+    (void)id;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const int n = static_cast<int>(per_day.size());
+    const float gap = px(2);
+    const float w = (size.x - gap * (n - 1)) / n;
+    int max_count = 1;
+    for (int v : per_day)
+        max_count = std::max(max_count, v);
+    for (int i = 0; i < n; ++i) {
+        const float x0 = pos.x + i * (w + gap);
+        const int v = per_day[static_cast<size_t>(i)];
+        if (v == 0) {
+            const float h = px(3);
+            dl->AddRectFilled({ x0, pos.y + size.y - h }, { x0 + w, pos.y + size.y }, ImGui::GetColorU32(color::kBorder), px(1));
+        } else {
+            // At least 40% of the height, so a single event is clearly visible.
+            const float h = size.y * (0.4f + 0.6f * static_cast<float>(v) / static_cast<float>(max_count));
+            dl->AddRectFilled({ x0, pos.y + size.y - h }, { x0 + w, pos.y + size.y }, ImGui::GetColorU32(col), px(1));
+        }
+    }
+}
+
+namespace {
+
+void hatch(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 col)
+{
+    dl->PushClipRect(a, b, true);
+    const float step = px(6);
+    const float h = b.y - a.y;
+    for (float x = a.x - h; x < b.x; x += step)
+        dl->AddLine({ x, b.y }, { x + h, a.y }, col, px(1));
+    dl->PopClipRect();
+}
+
+} // namespace
+
+void segment_bar(const char* id, const std::vector<BarSegment>& segments, float height)
+{
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    ImGui::Dummy({ width, height });
+    (void)id;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float r = px(6);
+    const ImVec2 end = { pos.x + width, pos.y + height };
+    dl->AddRectFilled(pos, end, ImGui::GetColorU32(color::kCardHover), r);
+    hatch(dl, { pos.x + px(1), pos.y + px(1) }, { end.x - px(1), end.y - px(1) }, ImGui::GetColorU32(color::rgb(255, 255, 255, 28)));
+
+    float x = pos.x;
+    const int count = static_cast<int>(segments.size());
+    for (int i = 0; i < count; ++i) {
+        const BarSegment& s = segments[static_cast<size_t>(i)];
+        const float w = static_cast<float>(s.fraction) * width;
+        if (w <= 0.5f)
+            continue;
+        ImDrawFlags corners = 0;
+        if (x <= pos.x + 0.5f)
+            corners |= ImDrawFlags_RoundTopLeft | ImDrawFlags_RoundBottomLeft;
+        if (x + w >= end.x - 0.5f)
+            corners |= ImDrawFlags_RoundTopRight | ImDrawFlags_RoundBottomRight;
+        if (corners == 0)
+            corners = ImDrawFlags_RoundNone;
+        dl->AddRectFilled({ x, pos.y }, { x + w, end.y }, ImGui::GetColorU32(s.color), r, corners);
+        if (!s.label.empty()) {
+            const ImVec2 ts = ImGui::CalcTextSize(s.label.c_str());
+            if (ts.x + px(16) < w) {
+                const float lum = 0.299f * s.color.x + 0.587f * s.color.y + 0.114f * s.color.z;
+                const ImU32 text = ImGui::GetColorU32(lum > 0.6f ? color::rgb(20, 20, 22) : color::rgb(255, 255, 255));
+                dl->AddText({ x + px(8), pos.y + (height - ts.y) * 0.5f }, text, s.label.c_str());
+            }
+        }
+        x += w;
+        // 1 px gap between segments.
+        if (i + 1 < count)
+            dl->AddLine({ x, pos.y }, { x, end.y }, ImGui::GetColorU32(color::kCard), px(1));
+    }
+}
+
+void legend_item(const ImVec4& col, const char* label, bool hatched)
+{
+    const float size = px(10);
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float y = pos.y + (ImGui::GetTextLineHeight() - size) * 0.5f;
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (hatched) {
+        dl->AddRect({ pos.x, y }, { pos.x + size, y + size }, ImGui::GetColorU32(color::kTextTertiary), px(2));
+        hatch(dl, { pos.x, y }, { pos.x + size, y + size }, ImGui::GetColorU32(color::kTextTertiary));
+    } else {
+        dl->AddRectFilled({ pos.x, y }, { pos.x + size, y + size }, ImGui::GetColorU32(col), px(2));
+    }
+    ImGui::Dummy({ size, ImGui::GetTextLineHeight() });
+    ImGui::SameLine(0, px(6));
+    ImGui::PushStyleColor(ImGuiCol_Text, color::kTextSecondary);
+    ImGui::TextUnformatted(label);
+    ImGui::PopStyleColor();
+    ImGui::SameLine(0, px(18));
+}
+
+bool expandable_row(const char* id, const ImVec4& dot, const char* title, const char* value, bool expanded, const ImVec4& value_color)
+{
+    const ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float width = ImGui::GetContentRegionAvail().x;
+    const float pad_y = px(8);
+    const float dot_w = px(22);
+    const float chevron_w = px(28);
+    const float title_w = std::max(px(160), (width - dot_w - chevron_w) * 0.42f);
+    const float value_w = width - dot_w - chevron_w - title_w - px(12);
+    const ImVec2 title_size = ImGui::CalcTextSize(title, nullptr, false, title_w);
+    const ImVec2 value_size = value && *value ? ImGui::CalcTextSize(value, nullptr, false, value_w) : ImVec2(0, 0);
+    const float height = std::max({ title_size.y, value_size.y, ImGui::GetTextLineHeight() }) + pad_y * 2;
+
+    const bool pressed = ImGui::InvisibleButton(id, { width, height });
+    const bool hovered = ImGui::IsItemHovered();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (hovered)
+        dl->AddRectFilled({ pos.x - px(8), pos.y }, { pos.x + width + px(8), pos.y + height }, ImGui::GetColorU32(color::kNavHover), px(6));
+
+    const float line_h = ImGui::GetTextLineHeight();
+    const float radius = px(4.5f);
+    dl->AddCircleFilled({ pos.x + radius, pos.y + pad_y + line_h * 0.5f + px(1) }, radius, ImGui::GetColorU32(dot));
+    ImFont* font = ImGui::GetFont();
+    const float fs = ImGui::GetFontSize();
+    dl->AddText(font, fs, { pos.x + dot_w, pos.y + pad_y }, ImGui::GetColorU32(color::kText), title, nullptr, title_w);
+    if (value && *value) {
+        const ImVec4 vc = value_color.w > 0 ? value_color : color::kTextSecondary;
+        // Single-line values are right-aligned, long ones wrap in their column.
+        const float vx = value_size.y <= line_h * 1.5f ? pos.x + width - chevron_w - value_size.x
+                                                        : pos.x + dot_w + title_w + px(12);
+        dl->AddText(font, fs, { vx, pos.y + pad_y }, ImGui::GetColorU32(vc), value, nullptr, value_w);
+    }
+    const std::string chevron = glyph(expanded ? icon::kChevronUp : icon::kChevronDown);
+    const ImVec2 cs = ImGui::CalcTextSize(chevron.c_str());
+    dl->AddText({ pos.x + width - cs.x, pos.y + pad_y }, ImGui::GetColorU32(color::kTextTertiary), chevron.c_str());
+    return pressed;
+}
+
+void small_heading(const char* text)
+{
+    ImGui::PushFont(fonts().semibold, 0.0f);
+    ImGui::TextUnformatted(text);
+    ImGui::PopFont();
 }
 
 } // namespace md::ui

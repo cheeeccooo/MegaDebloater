@@ -1,6 +1,7 @@
 #include "ui/screenshot.h"
 
 #include "platform/strings.h"
+#include "ui/analysis_runner.h"
 #include "ui/fonts.h"
 #include "ui/theme.h"
 
@@ -116,7 +117,7 @@ std::wstring hr_text(HRESULT hr) { return std::format(L"0x{:08X}", static_cast<u
 } // namespace
 
 ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::vector<int>& scales_percent,
-                                  int logical_width, int logical_height, StartupInfo info)
+                                  int logical_width, int logical_height, StartupInfo info, std::shared_ptr<const Analysis> analysis)
 {
     ScreenshotResult result;
 
@@ -144,7 +145,10 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
     ImGui_ImplDX11_Init(device.get(), context.get());
     load_fonts();
 
-    AppShell shell(std::move(info));
+    AnalysisRunner runner;
+    runner.set_result(std::move(analysis));
+    AppShell shell(std::move(info), runner);
+    shell.expand_examples();
     const ImVec4 bg = color::kBackground;
     const float clear[4] = { bg.x, bg.y, bg.z, 1.0f };
 

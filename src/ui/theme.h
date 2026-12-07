@@ -28,6 +28,7 @@ inline constexpr ImVec4 kAccentText = rgb(110, 175, 255);    // accent used on t
 inline constexpr ImVec4 kOk = rgb(108, 203, 95);             // green: "a posto"
 inline constexpr ImVec4 kAttention = rgb(247, 162, 59);      // orange: "da sistemare", "da guardare"
 inline constexpr ImVec4 kRemovable = rgb(242, 201, 76);      // yellow: "si può togliere"
+inline constexpr ImVec4 kWarning = rgb(242, 201, 76);        // yellow: "avviso", less than "da sistemare"
 inline constexpr ImVec4 kInfo = rgb(130, 130, 136);          // gray: informational
 inline constexpr ImVec4 kDanger = rgb(255, 99, 99);          // red: "Avanzato" badge
 } // namespace color

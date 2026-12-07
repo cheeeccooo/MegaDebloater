@@ -2,12 +2,17 @@
 
 #include "app/version.h"
 #include "core/cmdline.h"
+#include "core/collect.h"
 #include "core/data_dir.h"
 #include "core/log.h"
+#include "core/reference.h"
+#include "core/report.h"
 #include "platform/console.h"
 #include "platform/elevation.h"
 #include "platform/strings.h"
 #include "platform/system.h"
+#include "platform/wmi.h"
+#include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
 #include "ui/main_window.h"
 #include "ui/screenshot.h"
@@ -17,6 +22,8 @@
 #include <shellapi.h>
 
 #include <format>
+#include <fstream>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -27,7 +34,6 @@ using namespace md;
 constexpr int kExitOk = 0;
 constexpr int kExitFailure = 1;
 constexpr int kExitUsage = 2;
-constexpr int kExitNotAvailable = 3;
 
 void message_box(const std::wstring& text, UINT icon)
 {
@@ -62,9 +68,14 @@ ui::StartupInfo startup_info(bool elevated, const std::filesystem::path& data_di
 int run_screenshots(const CommandLine& cl)
 {
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    // Nothing is created next to the exe: the data folder is only shown, as it would be.
-    const ui::ScreenshotResult r = ui::save_screenshots(
-        cl.screenshot_dir, cl.scales, cl.width, cl.height, startup_info(is_process_elevated(), executable_directory() / kDataDirName, {}));
+    if (SUCCEEDED(com))
+        init_com_security();
+    // The real (read-only) analysis, so the pages show real data. Nothing is created next to the exe:
+    // the data folder is only shown, as it would be.
+    auto analysis = ui::run_analysis_now();
+    const ui::ScreenshotResult r = ui::save_screenshots(cl.screenshot_dir, cl.scales, cl.width, cl.height,
+                                                        startup_info(is_process_elevated(), executable_directory() / kDataDirName, {}),
+                                                        std::move(analysis));
     if (SUCCEEDED(com))
         CoUninitialize();
     for (const auto& file : r.files)
@@ -73,6 +84,47 @@ int run_screenshots(const CommandLine& cl)
         console::err(r.error + L"\n");
         return kExitFailure;
     }
+    return kExitOk;
+}
+
+// --report: read-only (plan, 7.8). Nothing is written except the --out file the user asked for:
+// no data folder, no log, no reference.
+int run_report(const CommandLine& cl, const std::function<void(const std::wstring&, bool)>& print)
+{
+    if (!cl.section.empty() && !is_report_section(cl.section)) {
+        print(std::format(L"Sezione sconosciuta: {}. Sezioni disponibili: {}.\n", cl.section, report_sections_list()), true);
+        return kExitUsage;
+    }
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (SUCCEEDED(com))
+        init_com_security();
+
+    CollectOptions options;
+    options.measure_space = cl.section.empty() || cl.section == L"spazio";
+    Analysis analysis = analyze(collect_snapshot(options));
+
+    const std::filesystem::path reference_file = executable_directory() / kDataDirName / kReferenceFileName;
+    ReportInput input{ analysis, std::nullopt, {} };
+    input.reference = load_reference(reference_file, &input.reference_error);
+
+    const std::string text = cl.format == ReportFormat::Json ? report_json(input, cl.section) : report_markdown(input, cl.section);
+
+    wmi_release_thread_cache();
+    if (SUCCEEDED(com))
+        CoUninitialize();
+
+    if (!cl.out_path.empty()) {
+        std::ofstream out(std::filesystem::path(cl.out_path), std::ios::binary | std::ios::trunc);
+        out.write(text.data(), static_cast<std::streamsize>(text.size()));
+        out.close();
+        if (!out) {
+            print(L"Non riesco a scrivere il rapporto in " + cl.out_path + L"\n", true);
+            return kExitFailure;
+        }
+        print(L"Rapporto scritto in " + cl.out_path + L"\n", false);
+        return kExitOk;
+    }
+    print(to_wide(text), false);
     return kExitOk;
 }
 
@@ -96,8 +148,9 @@ int run_command_line(const CommandLine& cl)
     case LaunchMode::Screenshot:
         return run_screenshots(cl);
     case LaunchMode::Report:
-        print(L"La modalità rapporto (--report) arriva con la tappa M1.\n", true, MB_ICONINFORMATION);
-        return kExitNotAvailable;
+        return run_report(cl, [&](const std::wstring& text, bool error) {
+            print(text, error, error ? MB_ICONWARNING : MB_ICONINFORMATION);
+        });
     case LaunchMode::Invalid:
     default:
         print(cl.error + L"\n\n" + usage_text(), true, MB_ICONWARNING);
@@ -176,12 +229,16 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
                      L"l'account dell'app");
 
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    if (SUCCEEDED(com))
+        init_com_security();
 
     int result = kExitFailure;
     {
-        ui::AppShell shell(std::move(info));
+        ui::AnalysisRunner analysis; // outlives the shell, which draws its results
+        ui::AppShell shell(std::move(info), analysis);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
+            analysis.start(); // read-only: the first thing the user sees is the state of the PC
             result = window.run();
         } else {
             message_box(L"Non è stato possibile aprire la finestra di MegaDebloater.\n\nI dettagli sono nel log in:\n" +

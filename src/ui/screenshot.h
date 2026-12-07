@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/report.h"
 #include "ui/app_shell.h"
 
 #include <filesystem>
@@ -16,9 +17,9 @@ struct ScreenshotResult {
 
 // Development aid (--screenshot): draws every page off-screen, with no window and no
 // elevation, and saves <dir>\<scale>\<NN>_<page>.png for each DPI scale (percent).
-// Reads nothing from the system beyond what StartupInfo already holds; changes nothing.
+// Shows the given analysis (read-only); changes nothing.
 // width/height: logical (96 DPI) window size; the images are that size times each scale.
 ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::vector<int>& scales_percent,
-                                  int width, int height, StartupInfo info);
+                                  int width, int height, StartupInfo info, std::shared_ptr<const Analysis> analysis);
 
 } // namespace md::ui

@@ -1,5 +1,7 @@
 #include "ui/app_shell.h"
 
+#include "ui/analysis_runner.h"
+
 #include "core/log.h"
 #include "platform/strings.h"
 #include "platform/system.h"
@@ -91,14 +93,6 @@ bool begin_info_table(const char* id)
     return true;
 }
 
-void card_title(const char* text)
-{
-    ImGui::PushFont(fonts().semibold, font_size::kSubtitle);
-    ImGui::TextUnformatted(text);
-    ImGui::PopFont();
-    ImGui::Dummy({ 0, px(2) });
-}
-
 } // namespace
 
 const char* section_slug(Section s)
@@ -109,7 +103,29 @@ const char* section_slug(Section s)
     return kSlugs[static_cast<size_t>(s)];
 }
 
-AppShell::AppShell(StartupInfo info) : info_(std::move(info)) {}
+AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis) : info_(std::move(info)), analysis_(analysis) {}
+
+void AppShell::expand_examples()
+{
+    const auto a = analysis_.result();
+    if (!a)
+        return;
+    if (!a->health.empty())
+        expanded_.insert("err:" + to_utf8(a->health.front().id));
+    // First item to fix in Primo avvio, or the first item at all.
+    for (const auto& g : a->setup)
+        for (const auto& i : g.items)
+            if (i.status == Status::Attention || i.status == Status::Warning) {
+                expanded_.insert("setup:" + to_utf8(g.id) + ":" + to_utf8(i.id));
+                return;
+            }
+}
+
+void AppShell::toggle(const std::string& id)
+{
+    if (!expanded_.erase(id))
+        expanded_.insert(id);
+}
 
 void AppShell::draw()
 {
@@ -190,12 +206,27 @@ void AppShell::draw_content()
     ImGui::PushID(static_cast<int>(current_));
 
     const PageInfo& p = page(current_);
-    page_header(p.nav_label, p.subtitle);
-    draw_account_banner();
-    if (current_ == Section::Settings)
+    switch (current_) {
+    case Section::Overview:
+        draw_overview_page();
+        break;
+    case Section::Health:
+        draw_health_page();
+        break;
+    case Section::Setup:
+        draw_setup_page();
+        break;
+    case Section::Settings:
+        page_header(p.nav_label, p.subtitle);
+        draw_account_banner();
         draw_settings_page();
-    else
+        break;
+    default:
+        page_header(p.nav_label, p.subtitle);
+        draw_account_banner();
         draw_placeholder_page();
+        break;
+    }
 
     ImGui::PopID();
     ImGui::PopTextWrapPos();
@@ -234,11 +265,6 @@ void AppShell::draw_placeholder_page()
         ImGui::PopStyleColor();
     }
     end_card();
-
-    if (current_ == Section::Overview) {
-        ImGui::Dummy({ 0, px(8) });
-        icon_text(icon::kShield, color::kOk, "Niente viene cancellato senza la tua conferma.");
-    }
 }
 
 void AppShell::draw_settings_page()
