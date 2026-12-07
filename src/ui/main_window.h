@@ -7,6 +7,7 @@
 #include <wil/com.h>
 
 #include <functional>
+#include <string>
 
 namespace md::ui {
 
@@ -28,6 +29,11 @@ public:
 
     // Thread-safe: asks the UI thread to redraw (for background work results, from M1 on).
     static void request_redraw();
+    // The window, as owner of dialogs (folder picker). Null before create().
+    static HWND handle();
+    // Asked when the user closes the window: a non-empty text is shown and the window stays open
+    // (e.g. while a cleanup is running).
+    static void set_close_guard(std::function<std::wstring()> guard);
 
 private:
     static LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);

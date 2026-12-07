@@ -1,12 +1,14 @@
 // MegaDebloater entry point: command line, elevation, data folder, log, main window.
 
 #include "app/version.h"
+#include "core/cleanup.h"
 #include "core/cmdline.h"
 #include "core/collect.h"
 #include "core/data_dir.h"
 #include "core/log.h"
 #include "core/reference.h"
 #include "core/report.h"
+#include "core/settings.h"
 #include "platform/console.h"
 #include "platform/elevation.h"
 #include "platform/strings.h"
@@ -14,6 +16,7 @@
 #include "platform/wmi.h"
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
+#include "ui/cleanup_runner.h"
 #include "ui/main_window.h"
 #include "ui/screenshot.h"
 
@@ -73,9 +76,12 @@ int run_screenshots(const CommandLine& cl)
     // The real (read-only) analysis, so the pages show real data. Nothing is created next to the exe:
     // the data folder is only shown, as it would be.
     auto analysis = ui::run_analysis_now();
+    Settings settings;
+    load_settings(executable_directory() / kDataDirName / kSettingsFileName, settings);
+    auto cleanup = std::make_shared<const CleanupScan>(scan_cleanup(CleanupPaths::from_system(), settings.excluded_paths));
     const ui::ScreenshotResult r = ui::save_screenshots(cl.screenshot_dir, cl.scales, cl.width, cl.height,
                                                         startup_info(is_process_elevated(), executable_directory() / kDataDirName, {}),
-                                                        std::move(analysis));
+                                                        std::move(analysis), std::move(cleanup));
     if (SUCCEEDED(com))
         CoUninitialize();
     for (const auto& file : r.files)
@@ -103,9 +109,22 @@ int run_report(const CommandLine& cl, const std::function<void(const std::wstrin
     options.measure_space = cl.section.empty() || cl.section == L"spazio";
     Analysis analysis = analyze(collect_snapshot(options));
 
-    const std::filesystem::path reference_file = executable_directory() / kDataDirName / kReferenceFileName;
+    const std::filesystem::path data = executable_directory() / kDataDirName;
     ReportInput input{ analysis, std::nullopt, {} };
-    input.reference = load_reference(reference_file, &input.reference_error);
+    input.reference = load_reference(data / kReferenceFileName, &input.reference_error);
+    if (cl.section.empty() || cl.section == L"pulizia") {
+        // Only sizes are calculated: nothing is deleted (plan, 7.8).
+        Settings settings;
+        if (load_settings(data / kSettingsFileName, settings, &input.settings_error) != SettingsLoad::Invalid)
+            input.settings_error.clear();
+        input.excluded_paths = settings.excluded_paths;
+        input.cleanup = scan_cleanup(CleanupPaths::from_system(), settings.excluded_paths);
+    }
+    if (cl.section.empty() || cl.section == L"cronologia") {
+        std::vector<HistoryEntry> history;
+        if (load_history(data / kHistoryFileName, history, &input.history_error))
+            input.history = std::move(history);
+    }
 
     const std::string text = cl.format == ReportFormat::Json ? report_json(input, cl.section) : report_markdown(input, cl.section);
 
@@ -234,12 +253,23 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
 
     int result = kExitFailure;
     {
-        ui::AnalysisRunner analysis; // outlives the shell, which draws its results
-        ui::AppShell shell(std::move(info), analysis);
+        const CleanupPaths cleanup_paths = CleanupPaths::from_system();
+        ui::AnalysisRunner analysis; // the runners outlive the shell, which draws their results
+        ui::CleanupRunner cleanup(cleanup_paths);
+        ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
-            analysis.start(); // read-only: the first thing the user sees is the state of the PC
+            // Read-only: the first thing the user sees is the state of the PC and what can be removed.
+            analysis.start();
+            cleanup.start_scan(shell.excluded_paths());
+            ui::MainWindow::set_close_guard([&cleanup]() -> std::wstring {
+                if (!cleanup.cleaning())
+                    return {};
+                return L"C'è una pulizia in corso. Aspetta che finisca (o premi «Interrompi» nella pagina Pulizia) "
+                       L"e poi chiudi l'app.";
+            });
             result = window.run();
+            ui::MainWindow::set_close_guard({});
         } else {
             message_box(L"Non è stato possibile aprire la finestra di MegaDebloater.\n\nI dettagli sono nel log in:\n" +
                             data.logs.wstring(),

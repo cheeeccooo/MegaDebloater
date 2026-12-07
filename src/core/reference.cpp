@@ -1,5 +1,6 @@
 #include "core/reference.h"
 
+#include "platform/fileops.h"
 #include "platform/strings.h"
 
 #include <windows.h>
@@ -172,30 +173,7 @@ std::optional<Reference> load_reference(const std::filesystem::path& file, std::
 
 bool save_reference(const std::filesystem::path& file, const Reference& r, std::wstring* error)
 {
-    const std::string text = reference_to_json(r);
-    const std::filesystem::path tmp = file.wstring() + L".tmp";
-    {
-        wil::unique_hfile h(CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
-        if (!h) {
-            if (error)
-                *error = win32_error_text(GetLastError());
-            return false;
-        }
-        DWORD written = 0;
-        if (!WriteFile(h.get(), text.data(), static_cast<DWORD>(text.size()), &written, nullptr) || written != text.size() ||
-            !FlushFileBuffers(h.get())) {
-            if (error)
-                *error = win32_error_text(GetLastError());
-            return false;
-        }
-    }
-    if (!MoveFileExW(tmp.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
-        if (error)
-            *error = win32_error_text(GetLastError());
-        DeleteFileW(tmp.c_str());
-        return false;
-    }
-    return true;
+    return write_file_atomically(file, reference_to_json(r), error);
 }
 
 } // namespace md

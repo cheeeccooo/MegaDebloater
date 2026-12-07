@@ -1,8 +1,11 @@
 #include "platform/process.h"
 
 #include <windows.h>
+#include <tlhelp32.h>
 
 #include <wil/resource.h>
+
+#include <algorithm>
 
 #include <thread>
 #include <vector>
@@ -26,8 +29,13 @@ ProcessResult run_hidden(const std::filesystem::path& exe, const std::wstring& a
     si.hStdInput = nullptr;
 
     std::wstring cmd = L"\"" + exe.wstring() + L"\" " + arguments;
+    // Start in System32, never in the exe folder: tools such as "python -m" look for modules in the
+    // current folder.
+    wchar_t system[MAX_PATH] = {};
+    const UINT slen = GetSystemDirectoryW(system, MAX_PATH);
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr,
+                        slen > 0 && slen < MAX_PATH ? system : nullptr, &si, &pi))
         return r;
     r.started = true;
     wil::unique_handle process(pi.hProcess);
@@ -75,6 +83,24 @@ std::filesystem::path find_program(const std::wstring& name)
     if (len == 0 || len >= MAX_PATH)
         return {};
     return buffer;
+}
+
+std::vector<std::wstring> running_processes(const std::vector<std::wstring>& exe_names)
+{
+    std::vector<std::wstring> found;
+    wil::unique_handle snap(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    if (!snap || snap.get() == INVALID_HANDLE_VALUE) {
+        snap.release();
+        return found;
+    }
+    PROCESSENTRY32W pe{ sizeof(pe) };
+    for (BOOL ok = Process32FirstW(snap.get(), &pe); ok; ok = Process32NextW(snap.get(), &pe)) {
+        for (const auto& name : exe_names)
+            if (CompareStringOrdinal(pe.szExeFile, -1, name.c_str(), -1, TRUE) == CSTR_EQUAL &&
+                std::find(found.begin(), found.end(), name) == found.end())
+                found.push_back(name);
+    }
+    return found;
 }
 
 } // namespace md

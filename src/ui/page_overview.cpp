@@ -3,6 +3,7 @@
 #include "core/format.h"
 #include "ui/analysis_runner.h"
 #include "ui/app_shell.h"
+#include "ui/cleanup_runner.h"
 #include "ui/fonts.h"
 #include "ui/page_common.h"
 #include "ui/widgets.h"
@@ -70,7 +71,7 @@ std::string memory_summary(const SystemSnapshot& s)
     return out;
 }
 
-void draw_volume(const SystemSnapshot& s, const VolumeInfo& v, bool measuring)
+void draw_volume(const SystemSnapshot& s, const VolumeInfo& v, bool measuring, uint64_t removable)
 {
     const DiskInfo* disk = nullptr;
     for (const auto& d : s.disks)
@@ -96,7 +97,19 @@ void draw_volume(const SystemSnapshot& s, const VolumeInfo& v, bool measuring)
     ImGui::TextUnformatted(free_text.c_str());
 
     const double total = v.size ? static_cast<double>(v.size) : 1.0;
-    const SpaceBreakdown& b = v.space;
+    SpaceBreakdown b = v.space;
+    // "Si può togliere" (plan, 5.1) is part of the used space: it is taken from the program data
+    // (caches, temporary files), then from Windows (update caches, Windows.old), then from the rest.
+    uint64_t cut = 0;
+    if (b.scanned) {
+        uint64_t left = removable;
+        for (uint64_t* part : { &b.program_data, &b.windows_programs, &b.other, &b.personal }) {
+            const uint64_t take = std::min(left, *part);
+            *part -= take;
+            left -= take;
+            cut += take;
+        }
+    }
     std::vector<BarSegment> segs;
     if (b.scanned) {
         auto add = [&](uint64_t bytes, ImVec4 col, const char* label) {
@@ -109,6 +122,7 @@ void draw_volume(const SystemSnapshot& s, const VolumeInfo& v, bool measuring)
         add(b.program_data, kProgramData, "Dati dei programmi");
         add(b.reserved, kReserved, "Riservato");
         add(b.other, kOther, "Altro");
+        add(cut, color::kRemovable, "Si può togliere");
     } else {
         const uint64_t used = v.size > v.free ? v.size - v.free : 0;
         segs.push_back({ used / total, kWindows, measuring ? "Calcolo in corso…" : u8(fmt::bytes(used)) + " usati" });
@@ -127,6 +141,7 @@ void draw_volume(const SystemSnapshot& s, const VolumeInfo& v, bool measuring)
         part(b.program_data, "Dati dei programmi");
         part(b.reserved, "Riservato a Windows");
         part(b.other, "Altre cartelle");
+        part(cut, "Si può togliere");
         text_secondary(detail.c_str());
         if (b.skipped_files)
             text_tertiary(std::format("{} cartelle non leggibili non sono state contate: il resto va in «Windows e programmi».",
@@ -209,13 +224,24 @@ void AppShell::draw_overview_page()
 
     begin_card("##disks");
     card_title("Dischi");
+    const auto scan = cleanup_.scan();
     for (const auto& v : s.volumes)
-        draw_volume(s, v, analysis_.measuring_space());
+        draw_volume(s, v, analysis_.measuring_space(), scan ? scan->removable_on(v.letter) : 0);
     legend_item(kPersonal, "File tuoi");
     legend_item(kWindows, "Windows e programmi");
-    legend_item(color::kRemovable, "Si può togliere (con la Pulizia, tappa M2)");
+    legend_item(color::kRemovable, "Si può togliere");
     legend_item(color::kTextTertiary, "Libero", true);
     ImGui::NewLine();
+    if (scan) {
+        const uint64_t removable = scan->total_bytes() + scan->recycle_bin.bytes;
+        const int n = scan->removable_count();
+        std::string line = std::format("{} si possono togliere", u8(fmt::bytes(removable)));
+        if (scan->recycle_bin.bytes > 0 && n > 1)
+            line += std::format(": Cestino e {}", n - 1 == 1 ? std::string("un'altra voce") : std::format("altre {} voci", n - 1));
+        else if (n > 0)
+            line += n == 1 ? ": 1 voce" : std::format(": {} voci", n);
+        text_tertiary((line + ". Le voci «Da rivedere» sono comprese.").c_str());
+    }
     end_card();
 
     begin_card("##sections");
@@ -257,8 +283,24 @@ void AppShell::draw_overview_page()
                         std::format(" · {} già a posto su {}", setup.ok, setup.total()),
                     badge(setup.attention, setup.warning), badge_color(setup.attention, setup.warning)))
         select(Section::Setup);
-    if (section_row("##s_clean", icon::kBroom, "Pulizia", "Arriva con la tappa M2", "", color::kText))
-        select(Section::Cleanup);
+    {
+        std::string summary = "Calcolo in corso…";
+        std::string number;
+        if (scan) {
+            const uint64_t chosen = [&] {
+                uint64_t total = 0;
+                for (const auto& c : scan->categories)
+                    if (c.selected_by_default() && c.selectable())
+                        total += c.bytes;
+                return total;
+            }();
+            summary = std::format("{} subito, {} contando le voci da rivedere e il Cestino", u8(fmt::bytes(chosen)),
+                                  u8(fmt::bytes(scan->total_bytes() + scan->recycle_bin.bytes)));
+            number = u8(fmt::bytes(chosen));
+        }
+        if (section_row("##s_clean", icon::kBroom, "Pulizia", summary, number, color::kRemovable))
+            select(Section::Cleanup);
+    }
     if (section_row("##s_space", icon::kHardDrive, "Spazio", "Arriva con la tappa M6", "", color::kText))
         select(Section::Space);
     if (section_row("##s_programs", icon::kAllApps, "Programmi", "Arriva con la tappa M5", "", color::kText))
@@ -268,6 +310,10 @@ void AppShell::draw_overview_page()
     end_card();
 
     ImGui::Dummy({ 0, px(4) });
+    if (const HistoryEntry* last = last_entry(history_, { L"pulizia" }))
+        icon_text(icon::kBroom, color::kTextSecondary,
+                  std::format("Ultima pulizia: {}, liberati {}", u8(fmt::when_utc_ticks(last->time)), u8(fmt::bytes(last->freed_bytes)))
+                      .c_str());
     icon_text(icon::kShield, color::kOk, "Niente viene cancellato senza la tua conferma.");
 }
 

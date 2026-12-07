@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace md {
 
@@ -18,5 +19,8 @@ ProcessResult run_hidden(const std::filesystem::path& exe, const std::wstring& a
 
 // Full path of a program found in System32 or on the PATH; empty if absent.
 std::filesystem::path find_program(const std::wstring& name);
+
+// Which of these programs ("msedge.exe") are running now, in any session.
+std::vector<std::wstring> running_processes(const std::vector<std::wstring>& exe_names);
 
 } // namespace md

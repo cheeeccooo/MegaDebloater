@@ -245,7 +245,7 @@ void md_space(std::wstring& o, const SystemSnapshot& s)
                          fmt::bytes(b.personal), fmt::bytes(b.windows_programs), fmt::bytes(b.program_data), fmt::bytes(b.reserved),
                          fmt::bytes(b.other), fmt::number(b.skipped_files));
     }
-    o += L"\nLo spazio che si può togliere arriva con la tappa M2 (Pulizia).\n\n";
+    o += L"\nLo spazio che si può togliere è nella sezione «pulizia».\n\n";
 }
 
 void md_reference(std::wstring& o, const ReportInput& in)
@@ -393,6 +393,141 @@ json j_health(const Analysis& a)
              { "security", j_checks(a.security) } };
 }
 
+const wchar_t* category_size(const CleanupCategory& c, std::wstring& buffer)
+{
+    if (c.kind == CleanupKind::ComponentStore)
+        return L"si vede alla fine";
+    if (!c.measured)
+        return L"non calcolata";
+    buffer = fmt::bytes(c.bytes);
+    return buffer.c_str();
+}
+
+uint64_t default_bytes(const CleanupScan& scan)
+{
+    uint64_t total = 0;
+    for (const auto& c : scan.categories)
+        if (c.selected_by_default() && c.selectable())
+            total += c.bytes;
+    return total;
+}
+
+void md_cleanup(std::wstring& o, const ReportInput& in)
+{
+    o += L"## Pulizia\n\n";
+    if (!in.cleanup) {
+        o += L"Non calcolata.\n\n";
+        return;
+    }
+    const CleanupScan& scan = *in.cleanup;
+    o += std::format(L"Si possono liberare {} ({} con le sole voci scelte di default). Cestino: {} elementi, {}.\n\n",
+                     fmt::bytes(scan.total_bytes()), fmt::bytes(default_bytes(scan)), fmt::number(scan.recycle_bin.items),
+                     fmt::bytes(scan.recycle_bin.bytes));
+    if (!in.settings_error.empty())
+        o += L"**Impostazioni illeggibili, pulizia bloccata:** " + in.settings_error + L"\n\n";
+    if (in.excluded_paths.empty()) {
+        o += L"Percorsi esclusi: nessuno.\n\n";
+    } else {
+        o += L"Percorsi esclusi:\n\n";
+        for (const auto& p : in.excluded_paths)
+            o += L"- " + p.wstring() + L"\n";
+        o += L"\n";
+    }
+    o += L"| Voce | Dimensione | Di default | Volume | Dove | Note |\n|---|---|---|---|---|---|\n";
+    for (const auto& c : scan.categories) {
+        std::wstring buffer, where, notes = c.note;
+        for (const auto& l : c.locations())
+            where += (where.empty() ? L"" : L"; ") + l;
+        if (!c.blocked.empty())
+            notes = c.blocked + (notes.empty() ? L"" : L" · " + notes);
+        o += L"| " + cell(c.title) + L" | " + category_size(c, buffer) + L" | " + (c.review ? L"da rivedere" : L"scelta") + L" | " +
+             c.volume + L" | " + cell(where) + L" | " + cell(notes) + L" |\n";
+    }
+    o += L"\n";
+}
+
+void md_history(std::wstring& o, const ReportInput& in)
+{
+    o += L"## Cronologia\n\n";
+    if (!in.history_error.empty())
+        o += in.history_error + L"\n\n";
+    if (!in.history || in.history->empty()) {
+        o += L"Nessuna operazione registrata.\n\n";
+        return;
+    }
+    constexpr size_t kMax = 20;
+    const auto& h = *in.history;
+    o += L"| Quando | Operazione | Risultato | Spazio libero prima → dopo |\n|---|---|---|---|\n";
+    for (size_t i = 0; i < h.size() && i < kMax; ++i) {
+        const HistoryEntry& e = h[h.size() - 1 - i];
+        o += L"| " + fmt::timestamp_utc_ticks(e.time) + L" | " + cell(e.title) + L" | " + cell(e.summary) + L" | " +
+             (e.free_before ? fmt::bytes(e.free_before) + L" → " + fmt::bytes(e.free_after) + L" (" +
+                                  (e.free_after >= e.free_before ? L"+" + fmt::bytes(e.free_after - e.free_before)
+                                                                 : L"−" + fmt::bytes(e.free_before - e.free_after)) +
+                                  L")"
+                            : std::wstring()) +
+             L" |\n";
+    }
+    if (h.size() > kMax)
+        o += std::format(L"\nMostrate le {} più recenti su {}.\n", kMax, h.size());
+    o += L"\n";
+}
+
+json j_cleanup(const ReportInput& in)
+{
+    if (!in.cleanup)
+        return nullptr;
+    const CleanupScan& scan = *in.cleanup;
+    json cats = json::array();
+    for (const auto& c : scan.categories) {
+        json where = json::array();
+        for (const auto& l : c.locations())
+            where.push_back(u8(l));
+        cats.push_back({ { "id", u8(c.id) },
+                         { "title", u8(c.title) },
+                         { "measured", c.measured },
+                         { "bytes", c.bytes },
+                         { "files", c.files },
+                         { "selected_by_default", c.selected_by_default() },
+                         { "review", c.review },
+                         { "selectable", c.selectable() },
+                         { "volume", u8(c.volume) },
+                         { "blocked", u8(c.blocked) },
+                         { "note", u8(c.note) },
+                         { "locations", std::move(where) } });
+    }
+    json excluded = json::array();
+    for (const auto& p : in.excluded_paths)
+        excluded.push_back(u8(p.wstring()));
+    return { { "total_bytes", scan.total_bytes() },
+             { "default_bytes", default_bytes(scan) },
+             { "recycle_bin", { { "items", scan.recycle_bin.items }, { "bytes", scan.recycle_bin.bytes } } },
+             { "excluded_paths", std::move(excluded) },
+             { "settings_error", u8(in.settings_error) },
+             { "categories", std::move(cats) } };
+}
+
+json j_history(const ReportInput& in)
+{
+    json list = json::array();
+    if (in.history)
+        for (auto it = in.history->rbegin(); it != in.history->rend(); ++it) {
+            json items = json::array();
+            for (const auto& i : it->items)
+                items.push_back({ { "title", u8(i.title) }, { "detail", u8(i.detail) }, { "freed_bytes", i.freed_bytes }, { "ok", i.ok } });
+            list.push_back({ { "time", u8(fmt::timestamp_utc_ticks(it->time)) },
+                             { "section", u8(it->section) },
+                             { "title", u8(it->title) },
+                             { "summary", u8(it->summary) },
+                             { "freed_bytes", it->freed_bytes },
+                             { "skipped_files", it->skipped_files },
+                             { "free_before", it->free_before },
+                             { "free_after", it->free_after },
+                             { "items", std::move(items) } });
+        }
+    return { { "error", u8(in.history_error) }, { "entries", std::move(list) } };
+}
+
 json j_space(const SystemSnapshot& s)
 {
     json arr = json::array();
@@ -484,10 +619,14 @@ std::string report_markdown(const ReportInput& in, const std::wstring& section)
     }
     if (wants(section, L"spazio"))
         md_space(o, s);
+    if (wants(section, L"pulizia"))
+        md_cleanup(o, in);
+    if (wants(section, L"cronologia"))
+        md_history(o, in);
     if (wants(section, L"riferimento"))
         md_reference(o, in);
     if (section.empty()) {
-        o += L"## Catalogo debloat e cronologia\n\nNon ancora disponibili: arrivano con le tappe M2 e M4.\n\n";
+        o += L"## Catalogo debloat\n\nNon ancora disponibile: arriva con la tappa M4.\n\n";
         if (!s.notes.empty()) {
             o += L"## Note di lettura\n\n";
             for (const auto& n : s.notes)
@@ -521,6 +660,10 @@ std::string report_json(const ReportInput& in, const std::wstring& section)
     }
     if (wants(section, L"spazio"))
         j["space"] = j_space(s);
+    if (wants(section, L"pulizia"))
+        j["cleanup"] = j_cleanup(in);
+    if (wants(section, L"cronologia"))
+        j["history"] = j_history(in);
     if (wants(section, L"riferimento"))
         j["reference"] = j_reference(in);
     if (section.empty()) {

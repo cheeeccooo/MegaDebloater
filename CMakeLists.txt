@@ -52,14 +52,17 @@ configure_file(res/app.rc.in ${CMAKE_CURRENT_BINARY_DIR}/generated/app.rc @ONLY)
 add_library(md_core STATIC
     src/core/cmdline.cpp
     src/core/checks.cpp
+    src/core/cleanup.cpp
     src/core/collect.cpp
     src/core/data_dir.cpp
     src/core/format.cpp
     src/core/health.cpp
+    src/core/history.cpp
     src/core/log.cpp
     src/core/nvidia.cpp
     src/core/reference.cpp
     src/core/report.cpp
+    src/core/settings.cpp
     src/core/snapshot.cpp
     src/core/space.cpp
     src/platform/console.cpp
@@ -67,9 +70,11 @@ add_library(md_core STATIC
     src/platform/display.cpp
     src/platform/elevation.cpp
     src/platform/eventlog.cpp
+    src/platform/fileops.cpp
     src/platform/power.cpp
     src/platform/process.cpp
     src/platform/registry.cpp
+    src/platform/services.cpp
     src/platform/strings.cpp
     src/platform/system.cpp
     src/platform/wifi.cpp
@@ -82,9 +87,12 @@ add_executable(MegaDebloater WIN32
     src/main.cpp
     src/ui/analysis_runner.cpp
     src/ui/app_shell.cpp
+    src/ui/cleanup_runner.cpp
     src/ui/fonts.cpp
     src/ui/main_window.cpp
+    src/ui/page_cleanup.cpp
     src/ui/page_health.cpp
+    src/ui/page_history.cpp
     src/ui/page_overview.cpp
     src/ui/page_setup.cpp
     src/ui/screenshot.cpp
@@ -99,8 +107,10 @@ enable_testing()
 add_executable(MegaDebloater_tests
     tests/test_main.cpp
     tests/test_checks.cpp
+    tests/test_cleanup.cpp
     tests/test_cmdline.cpp
     tests/test_data_dir.cpp
+    tests/test_fileops.cpp
     tests/test_health.cpp
     tests/test_log.cpp
     tests/test_strings.cpp)

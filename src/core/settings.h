@@ -1,0 +1,36 @@
+#pragma once
+
+// settings.json in the data folder (plan, 4 and 5.10). Only what the user chose: no defaults are
+// written until something is changed.
+
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace md {
+
+inline constexpr const wchar_t* kSettingsFileName = L"settings.json";
+
+struct Settings {
+    // The Pulizia never touches these folders nor anything inside them (plan, 5.2).
+    std::vector<std::filesystem::path> excluded_paths;
+};
+
+std::string settings_to_json(const Settings& s);
+std::optional<Settings> settings_from_json(const std::string& text);
+
+enum class SettingsLoad {
+    Ok,        // read from the file
+    Missing,   // no file yet: defaults
+    Invalid,   // the file exists but cannot be read or understood: defaults, and the caller must not
+               // run the cleanup (the excluded paths are unknown) nor overwrite the file silently
+};
+
+SettingsLoad load_settings(const std::filesystem::path& file, Settings& out, std::wstring* error = nullptr);
+bool save_settings(const std::filesystem::path& file, const Settings& s, std::wstring* error = nullptr);
+
+// Adds a path unless it (or a folder containing it) is already there. Returns false if nothing changed.
+bool add_excluded_path(Settings& s, const std::filesystem::path& path);
+
+} // namespace md

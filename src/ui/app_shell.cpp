@@ -1,6 +1,7 @@
 #include "ui/app_shell.h"
 
 #include "ui/analysis_runner.h"
+#include "ui/cleanup_runner.h"
 
 #include "core/log.h"
 #include "platform/strings.h"
@@ -103,13 +104,36 @@ const char* section_slug(Section s)
     return kSlugs[static_cast<size_t>(s)];
 }
 
-AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis) : info_(std::move(info)), analysis_(analysis) {}
+AppShell::AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths)
+    : info_(std::move(info)), analysis_(analysis), cleanup_(cleanup), cleanup_paths_(std::move(cleanup_paths))
+{
+    settings_load_ = load_settings(settings_path(), settings_, &settings_error_);
+    if (settings_load_ == SettingsLoad::Invalid)
+        log::error(L"Impostazioni non leggibili, pulizia bloccata: " + settings_error_);
+    reload_history();
+    if (!history_error_.empty())
+        log::warning(L"Cronologia non leggibile: " + history_error_);
+}
+
+const std::vector<std::filesystem::path>& AppShell::excluded_paths() const
+{
+    return settings_.excluded_paths;
+}
+
+bool AppShell::cleanup_allowed() const
+{
+    return settings_load_ != SettingsLoad::Invalid;
+}
 
 void AppShell::expand_examples()
 {
     const auto a = analysis_.result();
     if (!a)
         return;
+    if (const auto scan = cleanup_.scan(); scan && !scan->categories.empty())
+        expanded_.insert("clean:" + to_utf8(scan->categories.front().id));
+    if (!history_.empty())
+        expanded_.insert(std::format("hist:{}:0", history_.back().time));
     if (!a->health.empty())
         expanded_.insert("err:" + to_utf8(a->health.front().id));
     // First item to fix in Primo avvio, or the first item at all.
@@ -134,6 +158,7 @@ void AppShell::draw()
     ImGui::SetNextWindowSize(vp->WorkSize);
     constexpr ImGuiWindowFlags root_flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+    poll_cleanup();
     ImGui::Begin("##root", nullptr, root_flags);
     draw_sidebar();
     ImGui::SameLine(0, 0);
@@ -216,6 +241,12 @@ void AppShell::draw_content()
     case Section::Setup:
         draw_setup_page();
         break;
+    case Section::Cleanup:
+        draw_cleanup_page();
+        break;
+    case Section::History:
+        draw_history_page();
+        break;
     case Section::Settings:
         page_header(p.nav_label, p.subtitle);
         draw_account_banner();
@@ -277,6 +308,8 @@ void AppShell::draw_settings_page()
         ImGui::EndTable();
     }
     end_card();
+
+    draw_cleanup_settings_card();
 
     begin_card("##data");
     card_title("Dati dell'app");

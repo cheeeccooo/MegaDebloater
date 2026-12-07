@@ -34,6 +34,7 @@ constexpr int kMinWidth = 960;
 constexpr int kMinHeight = 620;
 
 HWND g_hwnd = nullptr;
+std::function<std::wstring()> g_close_guard;
 
 int scaled(int logical, UINT dpi) { return MulDiv(logical, static_cast<int>(dpi), 96); }
 
@@ -67,6 +68,16 @@ MainWindow::~MainWindow()
     if (hwnd_)
         DestroyWindow(hwnd_);
     g_hwnd = nullptr;
+}
+
+HWND MainWindow::handle()
+{
+    return g_hwnd;
+}
+
+void MainWindow::set_close_guard(std::function<std::wstring()> guard)
+{
+    g_close_guard = std::move(guard);
 }
 
 void MainWindow::request_redraw()
@@ -244,6 +255,16 @@ LRESULT MainWindow::handle_message(UINT msg, WPARAM wparam, LPARAM lparam)
     case kRedrawMessage:
         frames_pending_ = kFramesAfterEvent;
         return 0;
+
+    case WM_CLOSE:
+        if (g_close_guard) {
+            const std::wstring reason = g_close_guard();
+            if (!reason.empty()) {
+                MessageBoxW(hwnd_, reason.c_str(), L"MegaDebloater", MB_OK | MB_ICONINFORMATION);
+                return 0;
+            }
+        }
+        break;
 
     case WM_DESTROY:
         PostQuitMessage(0);

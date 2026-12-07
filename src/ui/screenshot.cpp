@@ -2,6 +2,7 @@
 
 #include "platform/strings.h"
 #include "ui/analysis_runner.h"
+#include "ui/cleanup_runner.h"
 #include "ui/fonts.h"
 #include "ui/theme.h"
 
@@ -117,7 +118,8 @@ std::wstring hr_text(HRESULT hr) { return std::format(L"0x{:08X}", static_cast<u
 } // namespace
 
 ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::vector<int>& scales_percent,
-                                  int logical_width, int logical_height, StartupInfo info, std::shared_ptr<const Analysis> analysis)
+                                  int logical_width, int logical_height, StartupInfo info, std::shared_ptr<const Analysis> analysis,
+                                  std::shared_ptr<const CleanupScan> cleanup)
 {
     ScreenshotResult result;
 
@@ -147,7 +149,9 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
 
     AnalysisRunner runner;
     runner.set_result(std::move(analysis));
-    AppShell shell(std::move(info), runner);
+    CleanupRunner cleanup_runner(CleanupPaths::from_system());
+    cleanup_runner.set_scan(std::move(cleanup));
+    AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system());
     shell.expand_examples();
     const ImVec4 bg = color::kBackground;
     const float clear[4] = { bg.x, bg.y, bg.z, 1.0f };

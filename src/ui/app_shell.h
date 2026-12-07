@@ -1,6 +1,9 @@
 #pragma once
 
+#include "core/cleanup.h"
+#include "core/history.h"
 #include "core/reference.h"
+#include "core/settings.h"
 #include "platform/elevation.h"
 
 #include <filesystem>
@@ -27,15 +30,20 @@ struct StartupInfo {
 };
 
 class AnalysisRunner;
+class CleanupRunner;
 
 // Sidebar + current page. Pure UI: draws one frame per call.
 class AppShell {
 public:
-    AppShell(StartupInfo info, AnalysisRunner& analysis);
+    AppShell(StartupInfo info, AnalysisRunner& analysis, CleanupRunner& cleanup, CleanupPaths cleanup_paths);
     void draw();
     void select(Section s) { current_ = s; }
     // For --screenshot: open the first group of each page so the captures show the details too.
     void expand_examples();
+    // Excluded paths of settings.json, for the first cleanup calculation.
+    const std::vector<std::filesystem::path>& excluded_paths() const;
+    // False while settings.json cannot be read: the excluded paths are unknown.
+    bool cleanup_allowed() const;
 
 private:
     void draw_sidebar();
@@ -56,6 +64,16 @@ private:
     void compare_with_reference();
     std::filesystem::path reference_path() const;
 
+    // Pulizia, Cronologia and the cleanup part of Impostazioni (page_cleanup.cpp, page_history.cpp).
+    void draw_cleanup_page();
+    void draw_history_page();
+    void draw_cleanup_settings_card();
+    void sync_cleanup_selection();
+    void poll_cleanup();  // every frame: new scans, finished cleanings, pending recalculation
+    void reload_history();
+    std::filesystem::path settings_path() const { return info_.data_dir / kSettingsFileName; }
+    std::filesystem::path history_path() const { return info_.data_dir / kHistoryFileName; }
+
     bool is_expanded(const std::string& id) const { return expanded_.count(id) != 0; }
     void toggle(const std::string& id);
 
@@ -74,6 +92,25 @@ private:
     bool reference_message_ok_ = true;
     bool confirm_replace_ = false;
     int64_t existing_reference_time_ = 0;
+
+    // Pulizia.
+    CleanupRunner& cleanup_;
+    CleanupPaths cleanup_paths_;
+    Settings settings_;
+    SettingsLoad settings_load_ = SettingsLoad::Missing;
+    std::wstring settings_error_;    // why settings.json cannot be read
+    std::wstring settings_message_;  // result of the last change in Impostazioni
+    bool settings_message_ok_ = true;
+    std::vector<HistoryEntry> history_;
+    std::wstring history_error_;
+    std::set<std::wstring> cleanup_selected_;
+    std::set<std::wstring> cleanup_known_;  // categories already seen: their checkbox is the user's choice
+    unsigned cleanup_seen_generation_ = 0;
+    unsigned cleanup_runs_seen_ = 0;
+    bool cleanup_rescan_pending_ = false;
+    bool show_cleanup_result_ = false;
+    bool confirm_cleanup_ = false;
+    bool confirm_recycle_ = false;
 };
 
 } // namespace md::ui
