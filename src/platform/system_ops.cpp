@@ -1,6 +1,8 @@
 #include "platform/system_ops.h"
 
 #include "platform/app_settings.h"
+#include "platform/desktop_apps.h"
+#include "platform/tasks.h"
 #include "platform/programs.h"
 #include "platform/winget.h"
 
@@ -43,6 +45,8 @@ HKEY root_of(const std::wstring& hive)
         return HKEY_CURRENT_USER;
     if (hive == L"HKLM")
         return HKEY_LOCAL_MACHINE;
+    if (hive == L"HKU")
+        return HKEY_USERS;
     return nullptr;
 }
 
@@ -525,6 +529,24 @@ std::optional<Value> SystemBackend::read(const Op& op, std::wstring* error)
         }
         return Value::of_text(*present ? L"present" : L"absent");
     }
+    case OpType::ScheduledTask: {
+        std::wstring why;
+        const auto v = scheduled_task_state(op.key, &why);
+        if (!v) {
+            fail(error, why);
+            return std::nullopt;
+        }
+        return Value::of_text(*v);
+    }
+    case OpType::DesktopApp: {
+        std::wstring why;
+        const auto v = desktop_app_present(op.key, &why);
+        if (!v) {
+            fail(error, why);
+            return std::nullopt;
+        }
+        return Value::of_text(*v ? L"present" : L"absent");
+    }
     case OpType::AppSetting: {
         std::wstring why;
         const auto v = read_app_bool(op.key, op.name, &why);
@@ -606,6 +628,14 @@ bool SystemBackend::write(const Op& op, const Value& v, std::wstring* error)
         return winget_source_set(op.key, v.text == L"present", error);
     case OpType::AppSetting:
         return write_app_bool(op.key, op.name, AppBool{ v.present, v.text == L"true" }, error);
+    case OpType::ScheduledTask:
+        return set_scheduled_task_enabled(op.key, v.text == L"enabled", error);
+    case OpType::DesktopApp:
+        if (v.text == L"absent")
+            return remove_desktop_app(op.key, error);
+        if (desktop_app_present(op.key, nullptr).value_or(false))
+            return true;
+        return reinstall_desktop_app(op.key, error);
     }
     return fail(error, L"operazione sconosciuta");
 }

@@ -4,6 +4,7 @@
 #include "ui/analysis_runner.h"
 #include "ui/cleanup_runner.h"
 #include "ui/mail_runner.h"
+#include "ui/monitor_runner.h"
 #include "ui/tweak_runner.h"
 #include "platform/startup.h"
 #include "platform/system_ops.h"
@@ -244,6 +245,7 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         r->scanned_at = fmt::now_utc_ticks();
         space_runner.set_result(std::move(r));
     }
+    const std::filesystem::path info_data_dir = info.data_dir;
     AppShell shell(std::move(info), runner, cleanup_runner, CleanupPaths::from_system(), mail_runner, tweak_runner, programs_runner, space_runner);
     {
         // The real state of the catalog, read here (read-only), so the captures show it.
@@ -255,6 +257,16 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         states->read_at = fmt::now_utc_ticks();
         tweak_runner.set_states(std::move(states));
     }
+    // The real processes, read here twice (read-only; no history is written).
+    MonitorRunner monitor_runner(info_data_dir, false);
+    monitor_runner.sample_now();
+    shell.set_monitor(&monitor_runner);
+    if (const auto ms = monitor_runner.state())
+        for (const auto& g : ms->groups)
+            if (g.kind == monitor::Kind::Bloat) {
+                shell.expand("mon:" + to_utf8(g.key));
+                break;
+            }
     shell.expand_examples();
     const ImVec4 bg = color::kBackground;
     const float clear[4] = { bg.x, bg.y, bg.z, 1.0f };
@@ -280,13 +292,15 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
         mail_runner.set_state({});
         // Every page, then the Posta again with fictitious results.
         shell.set_debloat_tab(0);
-        for (int i = 0; i <= kSectionCount + 4 && result.error.empty(); ++i) {
+        for (int i = 0; i <= kSectionCount + 5 && result.error.empty(); ++i) {
             const bool mail_demo = i == kSectionCount;
             const bool dialog = i == kSectionCount + 2;
             const bool outside = i == kSectionCount + 3;  // values changed outside the app: switches locked
             const bool apps = i == kSectionCount + 4;     // the preinstalled apps
+            const bool bloat = i == kSectionCount + 5;    // Monitor › «Cosa mi sta bloatando»
             const bool catalog = i == kSectionCount + 1 || dialog || outside || apps;
-            const auto section = mail_demo ? Section::Mail : catalog ? Section::Debloat : static_cast<Section>(i);
+            const auto section = mail_demo ? Section::Mail : catalog ? Section::Debloat : bloat ? Section::Monitor : static_cast<Section>(i);
+            shell.set_monitor_tab(bloat ? 1 : 0);
             if (mail_demo) {
                 mail_runner.set_state(demo_mail_state());
                 shell.expand("mail:casella1@example.com|offerte@negozio.example.com");
@@ -321,7 +335,7 @@ ScreenshotResult save_screenshots(const std::filesystem::path& dir, const std::v
                 ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
             }
             const std::filesystem::path file =
-                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : dialog ? L"-conferma" : outside ? L"-cambiato-fuori" : apps ? L"-app" : catalog ? L"-catalogo" : L"");
+                folder / std::format(L"{:02}_{}{}.png", i + 1, to_wide(section_slug(section)), mail_demo ? L"-esempio" : dialog ? L"-conferma" : outside ? L"-cambiato-fuori" : apps ? L"-app" : catalog ? L"-catalogo" : bloat ? L"-bloat" : L"");
             if (FAILED(hr = capture(context.get(), target, file))) {
                 result.error = L"Impossibile salvare " + file.wstring() + L" (" + hr_text(hr) + L").";
                 break;

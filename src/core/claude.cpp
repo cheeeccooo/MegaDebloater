@@ -25,7 +25,7 @@ std::string claude_md_for_report(const std::wstring& exe_path)
            "```\n\"" + exe + "\" --report --out report.md\n"
            "\"" + exe + "\" --report --section salute\n```\n"
            "\n"
-           "Sezioni: hardware, salute, sistema, catalogo, avvio, programmi, spazio, pulizia, riferimento. `--format json` per il JSON.\n"
+           "Sezioni: hardware, salute, sistema, catalogo, avvio, programmi, spazio, pulizia, riferimento, monitor. `--format json` per il JSON.\n"
            "\n"
            "## Regole\n"
            "\n"
@@ -158,6 +158,13 @@ std::wstring terminal_arguments(const std::wstring& dir, const std::wstring& cla
 std::wstring cmd_arguments(const std::wstring& claude, const std::wstring& prompt)
 {
     return L"/k \"\"" + claude + L"\" \"" + safe_prompt(prompt) + L"\"\"";
+}
+
+std::wstring headless_cmd_arguments(const std::wstring& claude, const std::wstring& prompt)
+{
+    return L"/d /s /c \"\"" + claude + L"\" -p \"" + safe_prompt(prompt) +
+           L"\" --output-format json --allowedTools \"Read,Glob,Grep,WebSearch,WebFetch\" > risposta.tmp 2> errori.txt"
+           L" & move /y risposta.tmp risposta.json > nul & echo fine> fine.txt\"";
 }
 
 std::wstring prompt_overview()

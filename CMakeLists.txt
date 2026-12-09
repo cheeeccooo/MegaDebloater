@@ -60,6 +60,8 @@ add_library(md_core STATIC
     src/core/data_dir.cpp
     src/core/format.cpp
     src/core/health.cpp
+    src/core/monitor.cpp
+    src/core/monitor_history.cpp
     src/core/log.cpp
     src/core/mail/analysis.cpp
     src/core/mail/guide.cpp
@@ -79,6 +81,7 @@ add_library(md_core STATIC
     src/core/tweaks/model.cpp
     src/core/tweaks/restore_point.cpp
     src/core/tweaks/restore_file.cpp
+    src/core/tweaks/settings_reference.cpp
     src/core/tweaks/setup_actions.cpp
     src/core/tweaks/startup.cpp
     src/core/winget.cpp
@@ -87,6 +90,7 @@ add_library(md_core STATIC
     src/platform/change_watch.cpp
     src/platform/claude.cpp
     src/platform/crypto.cpp
+    src/platform/desktop_apps.cpp
     src/platform/devices.cpp
     src/platform/display.cpp
     src/platform/elevation.cpp
@@ -95,6 +99,7 @@ add_library(md_core STATIC
     src/platform/http.cpp
     src/platform/tls.cpp
     src/platform/power.cpp
+    src/platform/proc_list.cpp
     src/platform/process.cpp
     src/platform/programs.cpp
     src/platform/registry.cpp
@@ -105,11 +110,12 @@ add_library(md_core STATIC
     src/platform/strings.cpp
     src/platform/system.cpp
     src/platform/system_ops.cpp
+    src/platform/tasks.cpp
     src/platform/wifi.cpp
     src/platform/winget.cpp
     src/platform/wmi.cpp)
 target_include_directories(md_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi windowsapp iphlpapi)
+target_link_libraries(md_core PUBLIC md_options third_party_headers advapi32 shell32 ole32 user32 winhttp ws2_32 bcrypt crypt32 oleaut32 uuid version shlwapi windowsapp iphlpapi taskschd dwmapi wintrust)
 
 # ---------------------------------------------------------------- app
 add_executable(MegaDebloater WIN32
@@ -123,10 +129,13 @@ add_executable(MegaDebloater WIN32
     src/ui/page_claude.cpp
     src/ui/page_cleanup.cpp
     src/ui/page_health.cpp
+    src/ui/monitor_runner.cpp
     src/ui/page_mail.cpp
+    src/ui/page_monitor.cpp
     src/ui/page_overview.cpp
     src/ui/page_programs.cpp
     src/ui/programs_runner.cpp
+    src/ui/page_settings_reference.cpp
     src/ui/page_setup.cpp
     src/ui/page_space.cpp
     src/ui/space_runner.cpp
@@ -150,11 +159,14 @@ add_executable(MegaDebloater_tests
     tests/test_cleanup.cpp
     tests/test_cmdline.cpp
     tests/test_data_dir.cpp
+    tests/test_debloat_extra.cpp
     tests/test_fileops.cpp
     tests/test_health.cpp
     tests/test_log.cpp
     tests/test_mail.cpp
+    tests/test_monitor.cpp
     tests/test_programs.cpp
+    tests/test_settings_reference.cpp
     tests/test_space_tree.cpp
     tests/test_strings.cpp
     tests/test_tweaks.cpp

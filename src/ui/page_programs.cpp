@@ -59,7 +59,7 @@ bool program_row(const Program& p, bool expanded, bool can_act, bool& uninstall)
     const float bx = pos.x + width - cw - px(16) - bw;
     ImGui::SetCursorScreenPos({ bx, mid - ImGui::GetFrameHeight() * 0.5f });
     ImGui::BeginDisabled(!can_act || !p.can_uninstall);
-    uninstall = secondary_button(label);
+    uninstall = ghost_button(label);
     ImGui::EndDisabled();
     if (!p.can_uninstall && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("%s", u8(p.cannot_reason).c_str());
@@ -231,7 +231,7 @@ void AppShell::draw_programs_page()
                 bool on = !leftovers_unchecked_.count(l.path);
                 const std::string label = u8(l.label) + (l.kind == Leftover::Kind::Folder ? "  ·  " + u8(fmt::bytes(l.bytes)) : std::string("  ·  registro"));
                 ImGui::PushID(u8(l.path).c_str());
-                if (ImGui::Checkbox(label.c_str(), &on)) {
+                if (checkbox(label.c_str(), &on)) {
                     if (on)
                         leftovers_unchecked_.erase(l.path);
                     else
@@ -342,29 +342,21 @@ void AppShell::draw_programs_page()
             programs_confirm_ = true;
         }
         if (open) {
-            ImGui::Indent(px(4));
-            if (!p->cannot_reason.empty()) {
-                small_heading("Perché non si toglie da qui");
-                text_secondary(u8(p->cannot_reason).c_str());
-            }
-            if (!p->warning.empty()) {
-                ImGui::PushStyleColor(ImGuiCol_Text, color::kAttention);
-                ImGui::TextWrapped("%s", u8(p->warning).c_str());
-                ImGui::PopStyleColor();
-            }
+            begin_details("##det");
+            if (!p->cannot_reason.empty())
+                note(NoteKind::Info, ("Non si toglie da qui: " + u8(p->cannot_reason)).c_str());
+            if (!p->warning.empty())
+                note(NoteKind::Warning, u8(p->warning).c_str());
+            if (!p->cannot_reason.empty() || !p->warning.empty())
+                detail_gap();
             if (!p->location.empty()) {
-                small_heading("Dove");
-                text_tertiary(u8(p->location).c_str());
+                detail_label("Dove");
+                detail_code(u8(p->location).c_str());
+                detail_gap();
             }
-            if (p->kind == ProgramKind::Desktop) {
-                small_heading("Programma di disinstallazione");
-                text_tertiary(u8(p->uninstall_command).c_str());
-            } else {
-                small_heading("Pacchetto");
-                text_tertiary(u8(p->package_full_name).c_str());
-            }
-            ImGui::Unindent(px(4));
-            ImGui::Dummy({ 0, px(6) });
+            detail_label(p->kind == ProgramKind::Desktop ? "Programma di disinstallazione" : "Pacchetto");
+            detail_code(u8(p->kind == ProgramKind::Desktop ? p->uninstall_command : p->package_full_name).c_str());
+            end_details();
         }
         ImGui::PopID();
     }
@@ -378,7 +370,7 @@ void AppShell::draw_programs_page()
         programs_confirm_ = false;
     }
     ImGui::SetNextWindowSize({ px(560), 0 });
-    if (ImGui::BeginPopupModal(kConfirmTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(kConfirmTitle)) {
         if (programs_pending_) {
             const Program& p = *programs_pending_;
             ImGui::PushFont(fonts().semibold, 0.0f);
@@ -424,7 +416,7 @@ void AppShell::draw_programs_page()
         leftovers_confirm_ = false;
     }
     ImGui::SetNextWindowSize({ px(600), 0 });
-    if (ImGui::BeginPopupModal(kLeftoversTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(kLeftoversTitle)) {
         const auto run = programs_.last_uninstall();
         std::vector<Leftover> chosen;
         if (run)
@@ -459,7 +451,7 @@ void AppShell::draw_programs_page()
         programs_restore_dialog_ = false;
     }
     ImGui::SetNextWindowSize({ px(540), 0 });
-    if (ImGui::BeginPopupModal(kRestoreTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(kRestoreTitle)) {
         const auto run = programs_.last_uninstall();
         ImGui::TextWrapped("Non è stato possibile creare il punto di ripristino%s, quindi non è stato disinstallato niente.",
                            run && !run->restore_error.empty() ? (": " + u8(run->restore_error)).c_str() : "");
@@ -606,7 +598,7 @@ void AppShell::draw_updates_tab()
         programs_upgrade_confirm_ = false;
     }
     ImGui::SetNextWindowSize({ px(560), 0 });
-    if (ImGui::BeginPopupModal(kUpgradeTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(kUpgradeTitle)) {
         const size_t n = programs_upgrade_pending_.size();
         ImGui::TextWrapped("%s", n == 1 ? "Stai per aggiornare 1 programma:" : std::format("Stai per aggiornare {} programmi:", n).c_str());
         const float list_h = std::min(px(280), ImGui::GetTextLineHeightWithSpacing() * static_cast<float>(n) + px(4));

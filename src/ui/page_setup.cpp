@@ -164,7 +164,7 @@ void AppShell::draw_system_page()
         confirm_replace_ = false;
     }
     ImGui::SetNextWindowSize({ px(460), 0 });
-    if (ImGui::BeginPopupModal("Sostituire il riferimento?", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal("Sostituire il riferimento?")) {
         ImGui::TextWrapped("C'è già un riferimento, salvato %s. Il nuovo prende il suo posto con i valori letti adesso.",
                            u8(fmt::when_utc_ticks(existing_reference_time_)).c_str());
         text_secondary("Viene scritto solo il file reference.json nella cartella dati dell'app.");
@@ -184,8 +184,19 @@ void AppShell::draw_system_page()
     draw_outside_change_banner();
 
     draw_setup_apply_card();
-    text_tertiary("Ogni valore è confrontato con quello che questo hardware può fare. Le voci con la casella si sistemano da qui; per le altre, "
-                  "clicca la voce: c'è il percorso da seguire e la fonte del dato.");
+    hint("Ogni valore è confrontato con quello che questo hardware può fare. Le voci con la casella si sistemano da qui; per le altre, "
+         "clicca la voce: c'è il percorso da seguire e la fonte del dato.");
+    // What the dots mean, once for the whole page.
+    ImGui::Dummy({ 0, px(2) });
+    for (const auto& [col, label] : { std::pair{ color::kOk, "A posto" }, std::pair{ color::kAttention, "Da sistemare" },
+                                      std::pair{ color::kWarning, "Avviso" }, std::pair{ color::kInfo, "Informativa" } }) {
+        status_dot(col);
+        ImGui::PushStyleColor(ImGuiCol_Text, color::kTextSecondary);
+        ImGui::TextUnformatted(label);
+        ImGui::PopStyleColor();
+        ImGui::SameLine(0, px(22));
+    }
+    ImGui::NewLine();
     ImGui::Dummy({ 0, px(2) });
     draw_check_groups(a->setup, "setup", true);
 }

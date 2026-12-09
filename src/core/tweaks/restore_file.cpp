@@ -10,7 +10,7 @@ namespace {
 
 std::wstring hive_name(const std::wstring& hive)
 {
-    return hive == L"HKLM" ? L"HKEY_LOCAL_MACHINE" : L"HKEY_CURRENT_USER";
+    return hive == L"HKLM" ? L"HKEY_LOCAL_MACHINE" : hive == L"HKU" ? L"HKEY_USERS" : L"HKEY_CURRENT_USER";
 }
 
 std::wstring quoted(const std::wstring& s)
@@ -117,6 +117,15 @@ std::wstring manual_line(const SavedValue& s)
                                                      : L"start ms-windows-store://pdp/?PFN=" + op.key + L"   (poi «Ottieni» nel Microsoft Store)";
         return L"powershell -Command \"Get-AppxPackage -AllUsers " + name + L" | Remove-AppxPackage -AllUsers\"";
     }
+    case OpType::ScheduledTask:
+        if (v.text == L"missing")
+            return {};
+        return L"schtasks /change /tn \"" + op.key + L"\" " + (v.text == L"enabled" ? L"/enable" : L"/disable");
+    case OpType::DesktopApp:
+        if (v.text != L"present")
+            return {};
+        return op.key == L"edge" ? L"start https://www.microsoft.com/edge   (poi installa Microsoft Edge)"
+                                 : L"start https://www.microsoft.com/microsoft-365/onedrive/download   (poi installa OneDrive)";
     case OpType::WingetSource:
         return v.text == L"present" ? L"winget source add --name " + op.key + L" --arg https://storeedgefd.dsx.mp.microsoft.com/v9.0 --type Microsoft.Rest"
                                     : L"winget source remove --name " + op.key;
@@ -204,7 +213,9 @@ std::wstring restore_file_text(const std::vector<SavedValue>& saved, const std::
                 continue;
             }
             power_setting = power_setting || s->op.type == OpType::PowerSetting;
-            out += L";   " + manual_line(*s) + L"      (" + s->item_title + L")\n";
+            const std::wstring line = manual_line(*s);
+            if (!line.empty())
+                out += L";   " + line + L"      (" + s->item_title + L")\n";
         }
         if (scheme)
             out += L";   " + scheme_line + L"\n";

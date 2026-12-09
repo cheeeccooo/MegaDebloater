@@ -107,9 +107,10 @@ RowClick switch_row(const std::string& id, bool& on, bool enabled, bool expanded
         dl->AddText({ right_x - lw - px(2), ty }, ImGui::GetColorU32(on_link ? color::kAccentText : color::kTextTertiary), link.c_str());
     }
     right_x -= lw + px(18);
-    const float sw = ImGui::CalcTextSize(r.state.c_str()).x;
-    const float state_x = right_x - sw;
-    dl->AddText({ state_x, ty }, ImGui::GetColorU32(r.state_color), r.state.c_str());
+    // The state as a pill, right-aligned: the one place that says what the switch means now.
+    const ImVec2 bs = badge_size(r.state.c_str());
+    const float state_x = right_x - bs.x;
+    draw_badge({ state_x, pos.y + (frame_h - bs.y) * 0.5f }, r.state.c_str(), r.state_color);
     const ImVec4 clip = { pos.x, pos.y, state_x - px(14), pos.y + frame_h };
 
     float x = pos.x;
@@ -141,14 +142,14 @@ void open_in_windows(const std::wstring& link)
 // Expanded item: where Windows shows the same switch, with a button that opens it.
 void where_in_windows(const std::wstring& link, const std::wstring& path, const std::string& id)
 {
-    ImGui::Dummy({ 0, px(2) });
-    small_heading("In Windows");
+    detail_gap();
+    detail_label("In Windows");
     if (link.empty()) {
-        text_secondary("Per questa voce Windows non ha un interruttore da aprire: si cambia solo con un criterio o nel registro.");
+        detail_text("Windows non ha un interruttore per questa voce: si cambia solo con un criterio o nel registro.");
         return;
     }
-    text_secondary(u8(path).c_str());
-    if (secondary_button((glyph(icon::kOpenExternal) + "  Apri##win" + id).c_str()))
+    detail_text(u8(path).c_str());
+    if (ghost_button((glyph(icon::kOpenExternal) + "  Apri in Windows##win" + id).c_str()))
         open_in_windows(link);
 }
 
@@ -226,12 +227,20 @@ void AppShell::draw_debloat_page()
                               .c_str());
         ImGui::EndGroup();
         const int pending = static_cast<int>(tweak_choice_.size() + startup_choice_.size());
-        const std::string label = pending == 0   ? std::string("Nessuna modifica scelta")
-                                  : pending == 1 ? std::string("Applica 1 modifica")
-                                                 : std::format("Applica {} modifiche", pending);
+        // «Applica» is always the same button: disabled, with the reason beside it, when nothing is chosen.
+        const std::string label = pending <= 1 ? std::string("Applica") : std::format("Applica {} modifiche", pending);
+        const char* hint = pending == 0 ? "Nessuna modifica scelta" : nullptr;
         const float w = ImGui::CalcTextSize(label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2;
+        const float hw = hint ? ImGui::CalcTextSize(hint).x + px(14) : 0.0f;
         ImGui::SameLine();
-        ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + px(12), right - w));
+        ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + px(12), right - w - hw));
+        if (hint) {
+            ImGui::AlignTextToFramePadding();
+            ImGui::PushStyleColor(ImGuiCol_Text, color::kTextTertiary);
+            ImGui::TextUnformatted(hint);
+            ImGui::PopStyleColor();
+            ImGui::SameLine(0, px(14));
+        }
         ImGui::BeginDisabled(pending == 0 || busy || outside);
         if (primary_button(label.c_str())) {
             TweakRequest req;
@@ -289,6 +298,8 @@ void AppShell::draw_debloat_page()
     }
     end_card();
 
+    draw_settings_reference_card();
+
     if (!tweak_states_) {
         begin_card("##tweaks_loading");
         icon_text(icon::kRefresh, color::kAccentText, "Sto leggendo lo stato delle impostazioni e dei programmi all'avvio…");
@@ -319,7 +330,7 @@ void AppShell::draw_catalog_tab(const std::wstring& tab)
 
     if (tab == L"gaming")
         draw_nvidia_card();
-    text_tertiary("I pallini dicono quanto si nota l'effetto: tre pieni = molto, nessuno = superfluo.");
+    hint("I pallini dicono quanto si nota l'effetto: tre pieni = molto, nessuno = superfluo. Clicca una voce per vedere cosa fa e cosa cambia.");
     ImGui::Dummy({ 0, px(2) });
 
     auto draw_item = [&](const Item& it, const std::string& gid) {
@@ -334,28 +345,26 @@ void AppShell::draw_catalog_tab(const std::wstring& tab)
         Row r;
         r.title = u8(it.title);
         r.impact = it.impact;
-        if (it.suggested) {
-            r.badge = "Consigliata";
-            r.badge_color = color::kAccentText;
-        }
+        // One state, in words, where the eye looks: no separate «Consigliata» label that could
+        // contradict it.
         if (pending) {
-            r.state = on ? "da attivare" : "da rimettere come Windows";
+            r.state = on ? "Verrà attivata" : "Tornerà come Windows";
             r.state_color = color::kAccentText;
         } else if (!st) {
             r.state = "…";
         } else if (!st->readable) {
-            r.state = "non letta";
+            r.state = "Non letta";
         } else if (st->active) {
-            r.state = "attiva";
+            r.state = "Attiva";
             r.state_color = color::kOk;
         } else if (st->partial) {
-            r.state = "in parte";
-            r.state_color = color::kAttention;
+            r.state = "In parte";
+            r.state_color = color::kWarning;
         } else if (it.suggested) {
-            r.state = "consigliata";
+            r.state = "Consigliata";
             r.state_color = color::kAttention;
         } else {
-            r.state = "come Windows";
+            r.state = "Come Windows";
         }
         if (!it.settings_link.empty())
             r.link_tip = u8(it.settings_path);
@@ -374,51 +383,51 @@ void AppShell::draw_catalog_tab(const std::wstring& tab)
             return;
         const float indent = toggle_switch_width() + px(10);
         ImGui::Indent(indent);
-        text_secondary(u8(it.explanation).c_str());
-        where_in_windows(it.settings_link, it.settings_path, id);
-        if (it.advanced) {
-            ImGui::Dummy({ 0, px(2) });
-            small_heading("Effetto");
-            text_secondary(u8(it.effect).c_str());
-            small_heading("Rischio");
-            text_secondary(u8(it.drawback).c_str());
-            small_heading("Come si torna indietro");
-            text_secondary(u8(it.undo_text).c_str());
-        }
-        if (it.id == L"adv.reserved-storage" && free_bytes && free_bytes < kReservedStorageMinFree) {
-            ImGui::PushStyleColor(ImGuiCol_Text, color::kAttention);
-            ImGui::TextWrapped("Su %s restano %s liberi: sotto i 50 GB è sconsigliato.", u8(windows_letter).c_str(), u8(fmt::bytes(free_bytes)).c_str());
-            ImGui::PopStyleColor();
-        }
-        if (it.id == L"adv.hibernation" && a && a->snapshot.laptop) {
-            ImGui::PushStyleColor(ImGuiCol_Text, color::kAttention);
-            ImGui::TextWrapped("Questo è un portatile: senza ibernazione, a batteria scarica il PC si spegne e il lavoro non salvato si perde.");
-            ImGui::PopStyleColor();
-        }
-        if (!it.warning.empty())
-            text_secondary(u8(it.warning).c_str());
-        if (const std::wstring rs = tweaks::restart_text(it.restart); !rs.empty())
-            text_tertiary((u8(rs) + ".").c_str());
+        begin_details(("##det" + id).c_str());
+        // What it does, then what to know (notes), then the risky parts, then where and how.
+        detail_label("Cosa fa");
+        detail_text(u8(it.explanation).c_str());
         if (st && !st->readable)
-            text_secondary(("Non letta: " + u8(st->error)).c_str());
+            note(NoteKind::Warning, ("Non letta: " + u8(st->error) + ".").c_str());
         if (st && st->partial)
-            text_secondary("In parte: alcuni valori sono già come li vuole la voce, altri no (per esempio l'interruttore di Impostazioni è "
-                           "già spento ma manca il criterio). Accendendo la voce si completano.");
-        ImGui::Dummy({ 0, px(2) });
-        small_heading("Valori");
+            note(NoteKind::Info, "In parte: alcuni valori sono già come li vuole la voce, altri no (per esempio l'interruttore di Impostazioni è "
+                                 "già spento ma manca il criterio). Accendendo la voce si completano.");
+        if (it.id == L"adv.reserved-storage" && free_bytes && free_bytes < kReservedStorageMinFree)
+            note(NoteKind::Warning, std::format("Su {} restano {} liberi: sotto i 50 GB è sconsigliato.", u8(windows_letter),
+                                                u8(fmt::bytes(free_bytes))).c_str());
+        if (it.id == L"adv.hibernation" && a && a->snapshot.laptop)
+            note(NoteKind::Warning, "Questo è un portatile: senza ibernazione, a batteria scarica il PC si spegne e il lavoro non salvato si perde.");
+        if (!it.warning.empty())
+            note(NoteKind::Warning, u8(it.warning).c_str());
+        if (const std::wstring rs = tweaks::restart_text(it.restart); !rs.empty())
+            note(NoteKind::Info, (u8(rs) + ".").c_str());
+        if (it.advanced) {
+            detail_gap();
+            detail_label("Effetto");
+            detail_text(u8(it.effect).c_str());
+            detail_gap();
+            detail_label("Rischio");
+            detail_text(u8(it.drawback).c_str());
+            detail_gap();
+            detail_label("Come si torna indietro");
+            detail_text(u8(it.undo_text).c_str());
+        }
+        where_in_windows(it.settings_link, it.settings_path, id);
+        detail_gap();
+        detail_label("Cosa cambia in Windows");
         for (size_t i = 0; i < it.steps.size(); ++i) {
             const auto& step = it.steps[i];
-            const std::string now = st && i < st->current.size() && st->current[i] ? u8(tweaks::describe_value(step.op, *st->current[i])) : "?";
+            const bool known = st && i < st->current.size() && st->current[i];
+            const std::string now = known ? u8(tweaks::describe_value(step.op, *st->current[i])) : "non letto";
             const std::string want = u8(tweaks::describe_value(step.op, step.value));
-            ImGui::PushStyleColor(ImGuiCol_Text, color::kTextTertiary);
-            ImGui::TextWrapped("%s", u8(tweaks::describe_target(step.op)).c_str());
-            ImGui::PopStyleColor();
+            const bool same = known && st->steps.size() > i && st->steps[i] == tweaks::StepState::Matches;
+            detail_code(u8(tweaks::describe_target(step.op)).c_str());
             ImGui::Indent(px(14));
-            text_secondary((now == want ? "adesso " + now : "adesso " + now + "  →  " + want).c_str());
+            detail_text((same ? "Adesso: " + now + "  ·  già come lo vuole la voce" : "Adesso: " + now + "   →   con la voce: " + want).c_str());
             ImGui::Unindent(px(14));
         }
+        end_details();
         ImGui::Unindent(indent);
-        ImGui::Dummy({ 0, px(6) });
     };
 
     std::vector<const Item*> danger;
@@ -489,15 +498,15 @@ void AppShell::draw_startup_tab()
         r.title = u8(e.display_name());
         r.detail = u8(e.publisher);
         if (pending) {
-            r.state = on ? "da riattivare" : "da spegnere";
+            r.state = on ? "Ripartirà all'avvio" : "Non partirà più";
             r.state_color = color::kAccentText;
         } else if (e.policy) {
-            r.state = e.enabled ? "parte (deciso dai criteri)" : "non parte (deciso dai criteri)";
+            r.state = e.enabled ? "Parte (criterio)" : "Non parte (criterio)";
         } else if (e.enabled) {
-            r.state = "parte all'avvio";
-            r.state_color = color::kOk;
+            r.state = "Parte all'avvio";
+            r.state_color = color::kAttention;
         } else {
-            r.state = "non parte";
+            r.state = "Non parte";
         }
         r.link_tip = "Impostazioni › App › Avvio";
         switch (switch_row(id, on, enabled, open, r)) {
@@ -515,16 +524,22 @@ void AppShell::draw_startup_tab()
             return;
         const float indent = toggle_switch_width() + px(10);
         ImGui::Indent(indent);
+        begin_details(("##det" + id).c_str());
+        detail_label("Da dove parte");
+        detail_text(u8(tweaks::startup_source_text(e.source)).c_str());
         if (e.description != e.name)
-            text_secondary(("Nome della voce: " + u8(e.name)).c_str());
-        text_secondary(("Dove: " + u8(tweaks::startup_source_text(e.source))).c_str());
-        ImGui::PushStyleColor(ImGuiCol_Text, color::kTextTertiary);
-        ImGui::TextWrapped("Comando: %s", u8(e.command).c_str());
-        ImGui::TextWrapped("Interruttore: %s", u8(tweaks::describe_target(e.approval)).c_str());
-        ImGui::PopStyleColor();
+            detail_code(("Nome della voce: " + u8(e.name)).c_str());
+        if (e.policy)
+            note(NoteKind::Info, "Lo decide un criterio di Windows: si cambia solo togliendo il criterio.");
+        detail_gap();
+        detail_label("Comando");
+        detail_code(u8(e.command).c_str());
         where_in_windows(kStartupAppsLink, L"Impostazioni › App › Avvio (lo stesso interruttore di Gestione attività › App di avvio)", id);
+        detail_gap();
+        detail_label("Valore che cambia");
+        detail_code(u8(tweaks::describe_target(e.approval)).c_str());
+        end_details();
         ImGui::Unindent(indent);
-        ImGui::Dummy({ 0, px(6) });
     };
 
     std::vector<const StartupEntry*> normal, danger;

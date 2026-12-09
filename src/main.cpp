@@ -9,6 +9,7 @@
 #include "core/reference.h"
 #include "core/report.h"
 #include "core/settings.h"
+#include "platform/proc_list.h"
 #include "platform/console.h"
 #include "platform/elevation.h"
 #include "platform/programs.h"
@@ -22,6 +23,7 @@
 #include "ui/app_shell.h"
 #include "ui/cleanup_runner.h"
 #include "ui/mail_runner.h"
+#include "ui/monitor_runner.h"
 #include "ui/tweak_runner.h"
 #include "ui/main_window.h"
 #include "ui/screenshot.h"
@@ -150,6 +152,17 @@ int run_report(const CommandLine& cl, const std::function<void(const std::wstrin
         ProgramList list = read_installed_programs(true);
         input.programs = std::move(list.programs);
         input.programs_error = std::move(list.error);
+    }
+
+    if (cl.section.empty() || cl.section == L"monitor") {
+        // Read-only: the processes, their services, tasks and startup entries.
+        MonitorReport m = read_monitor_report();
+        if (m.error.empty()) {
+            input.monitor_markdown = std::move(m.markdown);
+            input.monitor_json = std::move(m.json);
+        } else {
+            input.monitor_error = std::move(m.error);
+        }
     }
 
     const std::string text = cl.format == ReportFormat::Json ? report_json(input, cl.section) : report_markdown(input, cl.section);
@@ -287,13 +300,17 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
         ui::TweakRunner tweaks(data.root / L"ripristino");
         ui::ProgramsRunner programs(data.root / L"ripristino");
         ui::SpaceRunner space;
+        ui::MonitorRunner monitor(data.root, true);
         ui::AppShell shell(std::move(info), analysis, cleanup, cleanup_paths, mail, tweaks, programs, space);
+        shell.set_monitor(&monitor);
         ui::MainWindow window;
         if (window.create(instance, [&shell] { shell.draw(); })) {
             // Read-only: the first thing the user sees is the state of the PC and what can be removed.
             analysis.start();
             cleanup.start_scan(shell.excluded_paths());
             programs.start_read();
+            // Read-only: the processes, every 10 seconds (every 2 while the Monitor is on screen).
+            monitor.start();
             // Changes made outside the app block the switches until the user reloads.
             tweaks.start_watching();
             ui::MainWindow::set_activate_hook([&tweaks] { tweaks.request_check(); });

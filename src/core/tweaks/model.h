@@ -27,6 +27,9 @@ enum class OpType {
     WingetSource,      // key = source name ("msstore"); text = "present", "absent"
     AppSetting,        // key = package family, name = "LocalState\Value" in the app's settings.dat; text =
                        // "true", "false"; absent = the app's own default
+    ScheduledTask,     // key = task path ("\Microsoft\Windows\..."); text = "enabled", "disabled", "missing"
+    DesktopApp,        // key = "edge" or "onedrive"; text = "present", "absent" (complete removal; back from
+                       // the official download page)
 };
 
 const wchar_t* op_type_name(OpType t);  // "registry", "registry-key", "service", ...

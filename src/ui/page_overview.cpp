@@ -209,8 +209,9 @@ bool AppShell::draw_analysis_header(const char* title, const std::string& summar
 void AppShell::draw_overview_page()
 {
     const auto a = analysis_.result();
-    const std::string title = a ? u8(pc_display_name(a->snapshot)) : std::string("Panoramica");
-    if (!draw_analysis_header(title.c_str(), "", "Analizza di nuovo", prompt_overview()))
+    // The page is «Panoramica»; the PC's name goes in the line below, with the time of the analysis.
+    const std::string pc = a ? u8(pc_display_name(a->snapshot)) : std::string();
+    if (!draw_analysis_header("Panoramica", pc, "Analizza di nuovo", prompt_overview()))
         return;
     const SystemSnapshot& s = a->snapshot;
 
@@ -308,6 +309,10 @@ void AppShell::draw_overview_page()
                                                     : std::string("Impostazioni consigliate tutte attive");
         if (tweak_states_)
             summary += starting == 1 ? std::string(" · 1 programma all'avvio") : std::format(" · {} programmi all'avvio", starting);
+        // After an update of Windows: what changed since the reference of the settings.
+        if (const auto* cmp = settings_comparison(); cmp && !cmp->differences.empty())
+            summary += cmp->differences.size() == 1 ? std::string(" · 1 differenza dal riferimento")
+                                                    : std::format(" · {} differenze dal riferimento", cmp->differences.size());
         if (section_row("##s_debloat", icon::kDebloat, "Debloat", summary, suggested_tweaks ? std::to_string(suggested_tweaks) : "",
                         color::kAttention))
             select(Section::Debloat);

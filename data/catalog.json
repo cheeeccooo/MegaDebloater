@@ -107,7 +107,7 @@
       {
         "id": "apps.store",
         "tab": "apps",
-        "title": "Microsoft Store e winget"
+        "title": "Microsoft Store, Edge, OneDrive e winget"
       },
       {
         "id": "privacy",
@@ -118,6 +118,12 @@
         "id": "telemetry",
         "tab": "privacy",
         "title": "Telemetria"
+      },
+      {
+        "id": "brave",
+        "tab": "privacy",
+        "title": "Brave",
+        "note": "Valgono solo se usi Brave: sono criteri di Brave (si vedono in brave://policy) e Brave mostra «Gestito dall'organizzazione». Si applicano al prossimo avvio di Brave."
       },
       {
         "id": "explorer",
@@ -1325,6 +1331,96 @@
         ]
       },
       {
+        "id": "adv.edge",
+        "group": "apps.store",
+        "title": "Disinstalla Microsoft Edge",
+        "explanation": "Toglie Microsoft Edge con il suo programma di disinstallazione (permesso nello Spazio economico europeo), fatto partire come fa Win11Debloat. Le versioni recenti di Edge lo rifiutano e si lasciano togliere solo da Impostazioni: in quel caso l'app apre Impostazioni › App installate, tu premi «Disinstalla» su Edge e poi riapplichi questa voce. Poi toglie i collegamenti rimasti su desktop, Start e barra, il suo avvio automatico e il pacchetto «Microsoft Edge» dello Store, e impedisce a Edge Update di reinstallarlo. Restano WebView2 ed Edge Update, che servono ad altre app.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "settings": {
+          "link": "ms-settings:defaultapps",
+          "path": "Impostazioni › App › App predefinite (prima scegli un altro browser come predefinito)"
+        },
+        "warning": "Serve un altro browser impostato come predefinito, e la regione di Windows nello Spazio economico europeo: altrimenti l'app non procede. I preferiti e le password di Edge non vengono esportati: se ti servono, esportali prima.",
+        "effect": "Niente più processi, collegamenti, richieste di diventare il browser predefinito o «importazioni» da Edge.",
+        "drawback": "I link che Windows apre per forza in Edge (alcuni della Guida e dei widget) non si aprono più. WebView2 resta: le app che lo usano funzionano.",
+        "undo": "Spegnendo l'interruttore si toglie il blocco e si apre microsoft.com/edge per riscaricarlo.",
+        "operations": [
+          {
+            "type": "desktop-app",
+            "name": "edge",
+            "state": "absent"
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+            "name": "Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+            "name": "Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}",
+            "deleteValue": true
+          },
+          {
+            "type": "desktop-app",
+            "name": "edge",
+            "state": "present"
+          }
+        ]
+      },
+      {
+        "id": "adv.onedrive",
+        "group": "apps.store",
+        "title": "Disinstalla OneDrive",
+        "explanation": "Toglie OneDrive per il tuo utente e per il PC e lo blocca con il criterio di Windows, così non torna. I file già scaricati nella cartella OneDrive restano sul disco.",
+        "risk": "high",
+        "impact": 2,
+        "suggested": false,
+        "advanced": true,
+        "warning": "Se Desktop, Documenti, Immagini o altre cartelle personali sono dentro OneDrive, l'app non procede e ti dice come riportarle in locale. I file «solo online» non sono sul PC: scaricali prima se ti servono.",
+        "effect": "Niente sincronizzazione in background, icona nell'area di notifica o richieste di accedere a OneDrive.",
+        "drawback": "Si perde la sincronizzazione dei file con il cloud e il backup automatico delle cartelle.",
+        "undo": "Spegnendo l'interruttore si toglie il criterio e si apre la pagina per riscaricare OneDrive.",
+        "operations": [
+          {
+            "type": "desktop-app",
+            "name": "onedrive",
+            "state": "absent"
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+            "name": "DisableFileSyncNGSC",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+            "name": "DisableFileSyncNGSC",
+            "deleteValue": true
+          },
+          {
+            "type": "desktop-app",
+            "name": "onedrive",
+            "state": "present"
+          }
+        ]
+      },
+      {
         "id": "start.recommendations",
         "group": "start",
         "title": "Start senza consigli",
@@ -1454,6 +1550,119 @@
             "hive": "HKCU",
             "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
             "name": "DisableSearchBoxSuggestions",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "search.highlights",
+        "group": "start",
+        "title": "Ricerca senza evidenziazioni",
+        "explanation": "La casella e il pannello della ricerca non mostrano più disegni, ricorrenze e notizie di Bing.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:search-permissions",
+          "path": "Impostazioni › Privacy e sicurezza › Autorizzazioni per la ricerca › «Mostra le evidenziazioni della ricerca»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+            "name": "IsDynamicSearchBoxEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+            "name": "EnableDynamicContentInWSB",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+            "name": "IsDynamicSearchBoxEnabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+            "name": "EnableDynamicContentInWSB",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "search.cloud",
+        "group": "start",
+        "title": "Ricerca senza contenuti cloud",
+        "explanation": "La ricerca di Windows non cerca nei file e nella posta dell'account Microsoft o dell'account di lavoro (OneDrive, Outlook): solo nel PC.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:search-permissions",
+          "path": "Impostazioni › Privacy e sicurezza › Autorizzazioni per la ricerca › «Ricerca di contenuti cloud»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+            "name": "IsMSACloudSearchEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+            "name": "IsAADCloudSearchEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+            "name": "AllowCloudSearch",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+            "name": "IsMSACloudSearchEnabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+            "name": "IsAADCloudSearchEnabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+            "name": "AllowCloudSearch",
             "deleteValue": true
           }
         ]
@@ -1659,6 +1868,36 @@
             "hive": "HKCU",
             "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
             "name": "TaskbarEndTask",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "taskbar.last-active-click",
+        "group": "start",
+        "title": "Clic sull'icona: l'ultima finestra usata",
+        "explanation": "Con più finestre della stessa app, un clic sull'icona della barra porta in primo piano l'ultima usata invece di mostrare le anteprime; altri clic passano alle altre.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "LastActiveClick",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+            "name": "LastActiveClick",
             "deleteValue": true
           }
         ]
@@ -2298,6 +2537,40 @@
         ]
       },
       {
+        "id": "privacy.location",
+        "group": "privacy",
+        "title": "Niente servizi di localizzazione",
+        "explanation": "Windows e le app non possono sapere dove si trova il PC. Il fuso orario automatico e «Trova il mio dispositivo» smettono di usare la posizione.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:privacy-location",
+          "path": "Impostazioni › Privacy e sicurezza › Posizione › «Servizi di localizzazione»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location",
+            "name": "Value",
+            "kind": "String",
+            "value": "Deny"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location",
+            "name": "Value",
+            "kind": "String",
+            "value": "Allow"
+          }
+        ]
+      },
+      {
         "id": "telemetry.minimum",
         "group": "telemetry",
         "title": "Telemetria al minimo consentito",
@@ -2551,6 +2824,78 @@
         ]
       },
       {
+        "id": "explorer.no-home",
+        "group": "explorer",
+        "title": "Esplora file senza «Home»",
+        "explanation": "Toglie «Home» dal riquadro a sinistra: Esplora file si apre già su «Questo PC».",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+            "name": "System.IsPinnedToNameSpaceTree",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+            "name": "System.IsPinnedToNameSpaceTree",
+            "deleteValue": true
+          },
+          {
+            "type": "registry-key",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+            "present": false
+          }
+        ]
+      },
+      {
+        "id": "explorer.no-gallery",
+        "group": "explorer",
+        "title": "Esplora file senza «Galleria»",
+        "explanation": "Toglie «Galleria» dal riquadro a sinistra. Le foto restano nelle loro cartelle.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "restart": "explorer",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+            "name": "System.IsPinnedToNameSpaceTree",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+            "name": "System.IsPinnedToNameSpaceTree",
+            "deleteValue": true
+          },
+          {
+            "type": "registry-key",
+            "hive": "HKCU",
+            "key": "Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+            "present": false
+          }
+        ]
+      },
+      {
         "id": "explorer.sync-ads",
         "group": "explorer",
         "title": "Esplora file senza pubblicità",
@@ -2735,6 +3080,166 @@
             "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
             "name": "DisableClickToDo",
             "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "ai.copilot",
+        "group": "ai",
+        "title": "Niente Copilot in Windows",
+        "explanation": "Il criterio di Windows che spegne Copilot: niente pannello né scorciatoie di Copilot. L'app Copilot si toglie a parte, nella scheda App.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+            "name": "TurnOffWindowsCopilot",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+            "name": "TurnOffWindowsCopilot",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+            "name": "TurnOffWindowsCopilot",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+            "name": "TurnOffWindowsCopilot",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "ai.paint",
+        "group": "ai",
+        "title": "Paint senza funzioni IA",
+        "explanation": "Spegne in Paint Cocreator, Image Creator e il riempimento generativo (criteri ufficiali di Paint).",
+        "risk": "low",
+        "impact": 0,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+            "name": "DisableCocreator",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+            "name": "DisableImageCreator",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+            "name": "DisableGenerativeFill",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+            "name": "DisableCocreator",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+            "name": "DisableImageCreator",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+            "name": "DisableGenerativeFill",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "ai.notepad",
+        "group": "ai",
+        "title": "Blocco note senza funzioni IA",
+        "explanation": "Spegne in Blocco note riscrittura, riassunto e le altre funzioni IA (criterio ufficiale di Blocco note).",
+        "risk": "low",
+        "impact": 0,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\WindowsNotepad",
+            "name": "DisableAIFeatures",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\WindowsNotepad",
+            "name": "DisableAIFeatures",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "adv.ai-service",
+        "group": "ai",
+        "title": "Servizio IA di Windows solo quando serve",
+        "explanation": "Il servizio «Windows AI Components Host» (WSAIFabricSvc) non parte più all'avvio: parte solo se un'app lo chiede.",
+        "risk": "medium",
+        "impact": 1,
+        "suggested": false,
+        "advanced": true,
+        "restart": "reboot",
+        "effect": "Un servizio in meno in memoria dall'avvio.",
+        "drawback": "Le funzioni IA di Windows (dove ci sono) partono un po' più lente la prima volta.",
+        "undo": "Spegnendo l'interruttore torna automatico; vale dal riavvio.",
+        "operations": [
+          {
+            "type": "service",
+            "name": "WSAIFabricSvc",
+            "startType": "manual"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "service",
+            "name": "WSAIFabricSvc",
+            "startType": "auto"
           }
         ]
       },
@@ -2962,6 +3467,276 @@
         ]
       },
       {
+        "id": "wu.p2p",
+        "group": "system",
+        "title": "Aggiornamenti senza scambio con altri PC",
+        "explanation": "Ottimizzazione recapito non scarica né manda pezzi di aggiornamenti da e verso altri PC (in rete o su Internet): solo dai server Microsoft.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:delivery-optimization",
+          "path": "Impostazioni › Windows Update › Opzioni avanzate › Ottimizzazione recapito › «Consenti download da altri dispositivi»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKU",
+            "key": "S-1-5-20\\Software\\Microsoft\\Windows\\CurrentVersion\\DeliveryOptimization\\Settings",
+            "name": "DownloadMode",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+            "name": "DODownloadMode",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKU",
+            "key": "S-1-5-20\\Software\\Microsoft\\Windows\\CurrentVersion\\DeliveryOptimization\\Settings",
+            "name": "DownloadMode",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+            "name": "DODownloadMode",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "wu.latest-asap",
+        "group": "system",
+        "title": "Niente anteprime degli aggiornamenti",
+        "explanation": "Windows non installa da solo gli aggiornamenti in anteprima appena escono: arrivano con quelli normali, già provati.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:windowsupdate",
+          "path": "Impostazioni › Windows Update › «Ricevi gli aggiornamenti più recenti non appena sono disponibili»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings",
+            "name": "IsContinuousInnovationOptedIn",
+            "kind": "DWord",
+            "value": 0,
+            "alsoMatches": [
+              "absent"
+            ]
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\WindowsUpdate\\UX\\Settings",
+            "name": "IsContinuousInnovationOptedIn",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "wu.companion-apps",
+        "group": "system",
+        "title": "Niente app dei produttori installate da sole",
+        "explanation": "Collegando un dispositivo, Windows non scarica più da solo l'app e le icone del produttore (mouse, cuffie, stampanti): i driver arrivano lo stesso.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Device Metadata",
+            "name": "PreventDeviceMetadataFromNetwork",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+            "name": "PreventDeviceMetadataFromNetwork",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Device Metadata",
+            "name": "PreventDeviceMetadataFromNetwork",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+            "name": "PreventDeviceMetadataFromNetwork",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "system.fast-startup",
+        "group": "system",
+        "title": "Spegnimento completo (niente Avvio rapido)",
+        "explanation": "Lo spegnimento chiude davvero Windows invece di ibernarne una parte: i driver ripartono puliti e gli aggiornamenti finiscono allo spegnimento. L'accensione può essere un po' più lenta.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "power-options:buttons",
+          "path": "Pannello di controllo › Opzioni risparmio energia › Specifica comportamento pulsanti di alimentazione › «Attiva avvio rapido»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+            "name": "HiberbootEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+            "name": "HiberbootEnabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "system.startup-delay",
+        "group": "system",
+        "title": "Niente attesa per i programmi all'avvio",
+        "explanation": "Dopo l'accesso Windows avvia subito i programmi all'avvio invece di aspettare qualche secondo.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+            "name": "StartupDelayInMSec",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+            "name": "WaitForIdleState",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+            "name": "StartupDelayInMSec",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+            "name": "WaitForIdleState",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "system.storage-sense",
+        "group": "system",
+        "title": "Niente Sensore memoria",
+        "explanation": "Windows non cancella più da solo file temporanei, Cestino e Download vecchi: la pulizia la decidi tu (pagina Pulizia).",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "settings": {
+          "link": "ms-settings:storagesense",
+          "path": "Impostazioni › Sistema › Archiviazione › «Sensore memoria»"
+        },
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+            "name": "01",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKCU",
+            "key": "Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+            "name": "01",
+            "kind": "DWord",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "system.bitlocker-auto",
+        "group": "system",
+        "title": "Niente crittografia automatica del disco",
+        "explanation": "Impedisce a Windows di crittografare il disco da solo (BitLocker automatico) dopo un ripristino o un'installazione. Non decrittografa un disco già crittografato: quello si fa da Impostazioni › Privacy e sicurezza › Crittografia del dispositivo.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SYSTEM\\CurrentControlSet\\Control\\BitLocker",
+            "name": "PreventDeviceEncryption",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SYSTEM\\CurrentControlSet\\Control\\BitLocker",
+            "name": "PreventDeviceEncryption",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
         "id": "adv.hibernation",
         "group": "system",
         "title": "Disattiva ibernazione e Avvio rapido",
@@ -3148,6 +3923,38 @@
         "undo": "«Annulla le modifiche» elimina i tre valori."
       },
       {
+        "id": "adv.no-auto-restart",
+        "group": "system",
+        "title": "Niente riavvio automatico dopo gli aggiornamenti",
+        "explanation": "Con un utente collegato Windows non riavvia da solo il PC per finire un aggiornamento: lo chiede e aspetta che riavvii tu.",
+        "risk": "medium",
+        "impact": 1,
+        "suggested": false,
+        "advanced": true,
+        "effect": "Niente riavvii a sorpresa mentre lavori o lasci il PC acceso di notte.",
+        "drawback": "Gli aggiornamenti di sicurezza restano a metà finché non riavvii: ricordati di farlo.",
+        "undo": "Spegnendo l'interruttore si toglie il criterio.",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+            "name": "NoAutoRebootWithLoggedOnUsers",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+            "name": "NoAutoRebootWithLoggedOnUsers",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
         "id": "adv.diagtrack",
         "group": "telemetry",
         "title": "Disattiva il servizio DiagTrack",
@@ -3177,6 +3984,1446 @@
         "effect": "Telemetria minima anche dal lato del servizio.",
         "drawback": "L'Hub di Feedback e alcune diagnostiche non funzionano.",
         "undo": "«Annulla le modifiche» rimette il tipo di avvio di prima e lo riavvia."
+      },
+      {
+        "id": "adv.telemetry-extra",
+        "group": "telemetry",
+        "title": "Telemetria extra: segnalazione errori e attività pianificate",
+        "explanation": "Spegne la Segnalazione errori di Windows (non manda più i rapporti sugli arresti delle app) e le attività pianificate che raccolgono dati di compatibilità, di utilizzo e dei dischi per Microsoft. Le attività che non ci sono in questa versione di Windows si saltano.",
+        "risk": "medium",
+        "impact": 1,
+        "suggested": false,
+        "advanced": true,
+        "effect": "Meno dati mandati a Microsoft in background, anche oltre il livello minimo di telemetria.",
+        "drawback": "Microsoft non riceve i rapporti sugli arresti: le soluzioni proposte da Windows per un'app che si chiude da sola non arrivano. Il controllo di compatibilità prima di un aggiornamento importante di Windows è meno preciso.",
+        "undo": "Spegnendo l'interruttore la segnalazione errori e le attività tornano attive; anche il file di ripristino contiene i comandi.",
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting",
+            "name": "Disabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting",
+            "name": "Disabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser Exp",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Autochk\\Proxy",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClientOnScenarioDownload",
+            "state": "disabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Windows Error Reporting\\QueueReporting",
+            "state": "disabled"
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting",
+            "name": "Disabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting",
+            "name": "Disabled",
+            "deleteValue": true
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser Exp",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Autochk\\Proxy",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClientOnScenarioDownload",
+            "state": "enabled"
+          },
+          {
+            "type": "scheduled-task",
+            "name": "\\Microsoft\\Windows\\Windows Error Reporting\\QueueReporting",
+            "state": "enabled"
+          }
+        ]
+      },
+      {
+        "id": "brave.crypto",
+        "group": "brave",
+        "title": "Brave senza criptovalute",
+        "explanation": "Spegne Brave Rewards (pubblicità a pagamento in BAT) e il portafoglio Web3.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveRewardsDisabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveWalletDisabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveRewardsDisabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveWalletDisabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "brave.vpn",
+        "group": "brave",
+        "title": "Brave senza VPN",
+        "explanation": "Toglie la VPN a pagamento di Brave (pulsante e proposte).",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveVPNDisabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveVPNDisabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "brave.leo",
+        "group": "brave",
+        "title": "Brave senza Leo (IA)",
+        "explanation": "Spegne Leo, l'assistente IA integrato in Brave.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveAIChatEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveAIChatEnabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "brave.news",
+        "group": "brave",
+        "title": "Brave senza News e Talk",
+        "explanation": "Toglie Brave News dalla nuova scheda e le videochiamate Brave Talk.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": false,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveNewsDisabled",
+            "kind": "DWord",
+            "value": 1
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveTalkDisabled",
+            "kind": "DWord",
+            "value": 1
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveNewsDisabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveTalkDisabled",
+            "deleteValue": true
+          }
+        ]
+      },
+      {
+        "id": "brave.telemetry",
+        "group": "brave",
+        "title": "Brave senza dati di utilizzo",
+        "explanation": "Spegne le statistiche anonime (P3A), il ping di utilizzo giornaliero e Web Discovery.",
+        "risk": "low",
+        "impact": 1,
+        "suggested": true,
+        "advanced": false,
+        "operations": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveP3AEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveStatsPingEnabled",
+            "kind": "DWord",
+            "value": 0
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveWebDiscoveryEnabled",
+            "kind": "DWord",
+            "value": 0
+          }
+        ],
+        "windowsDefault": [
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveP3AEnabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveStatsPingEnabled",
+            "deleteValue": true
+          },
+          {
+            "type": "registry",
+            "hive": "HKLM",
+            "key": "SOFTWARE\\Policies\\BraveSoftware\\Brave",
+            "name": "BraveWebDiscoveryEnabled",
+            "deleteValue": true
+          }
+        ]
+      }
+    ]
+  },
+  "monitor": {
+    "entries": [
+      {
+        "id": "win-core",
+        "kind": "essential",
+        "title": "Nucleo di Windows",
+        "explanation": "Processi del sistema operativo: avvio, accesso, account, memoria e caratteri. Senza di loro Windows si blocca o si riavvia.",
+        "exes": [
+          "System",
+          "Registry",
+          "smss.exe",
+          "csrss.exe",
+          "wininit.exe",
+          "winlogon.exe",
+          "services.exe",
+          "lsass.exe",
+          "LsaIso.exe",
+          "Memory Compression",
+          "Secure System",
+          "fontdrvhost.exe",
+          "userinit.exe",
+          "LogonUI.exe",
+          "consent.exe"
+        ]
+      },
+      {
+        "id": "win-desktop",
+        "kind": "essential",
+        "title": "Desktop e interfaccia di Windows",
+        "explanation": "Disegnano finestre, barra delle applicazioni, Start, ricerca, tastiera e schermata di blocco.",
+        "exes": [
+          "dwm.exe",
+          "explorer.exe",
+          "sihost.exe",
+          "ShellExperienceHost.exe",
+          "StartMenuExperienceHost.exe",
+          "ShellHost.exe",
+          "TextInputHost.exe",
+          "ctfmon.exe",
+          "SearchHost.exe",
+          "LockApp.exe",
+          "ApplicationFrameHost.exe",
+          "SystemSettingsBroker.exe"
+        ]
+      },
+      {
+        "id": "win-runtime",
+        "kind": "essential",
+        "title": "Servizi di base di Windows",
+        "explanation": "Fanno funzionare app, driver, audio e strumenti di sistema: partono e si chiudono da soli quando servono.",
+        "exes": [
+          "RuntimeBroker.exe",
+          "dllhost.exe",
+          "taskhostw.exe",
+          "conhost.exe",
+          "WmiPrvSE.exe",
+          "WUDFHost.exe",
+          "dasHost.exe",
+          "audiodg.exe",
+          "unsecapp.exe",
+          "svchost.exe"
+        ]
+      },
+      {
+        "id": "win-security",
+        "kind": "essential",
+        "title": "Sicurezza di Windows",
+        "explanation": "Antivirus, firewall e protezioni di Windows. L'app non consiglia mai di fermarli.",
+        "exes": [
+          "MsMpEng.exe",
+          "NisSrv.exe",
+          "MpDefenderCoreService.exe",
+          "SecurityHealthService.exe",
+          "smartscreen.exe",
+          "SgrmBroker.exe",
+          "DefenderAiPlatformHost.exe",
+          "DefenderSessionHelper.exe",
+          "MpCmdRun.exe",
+          "MsSense.exe",
+          "SenseNdr.exe"
+        ],
+        "services": [
+          "WinDefend",
+          "WdNisSvc",
+          "mpssvc",
+          "BFE",
+          "SecurityHealthService",
+          "wscsvc",
+          "Sense",
+          "webthreatdefsvc",
+          "webthreatdefusersvc_*",
+          "MDCoreSvc",
+          "SgrmBroker"
+        ]
+      },
+      {
+        "id": "win-update",
+        "kind": "essential",
+        "title": "Windows Update",
+        "explanation": "Scarica e installa gli aggiornamenti di Windows. L'app non consiglia mai di fermarlo.",
+        "exes": [
+          "TiWorker.exe",
+          "TrustedInstaller.exe",
+          "MoUsoCoreWorker.exe",
+          "usocoreworker.exe",
+          "wuauclt.exe"
+        ],
+        "services": [
+          "wuauserv",
+          "UsoSvc",
+          "WaaSMedicSvc",
+          "BITS",
+          "TrustedInstaller"
+        ]
+      },
+      {
+        "id": "sysmain",
+        "kind": "windows",
+        "title": "SysMain (Superfetch)",
+        "explanation": "Tiene in memoria i programmi che usi spesso per aprirli più in fretta.",
+        "advice": "Su un SSD il guadagno è piccolo, ma la memoria che usa è quella libera: si restituisce da sola quando serve. Fermarlo serve di rado.",
+        "services": [
+          "SysMain"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "search-index",
+        "kind": "windows",
+        "title": "Indicizzazione della ricerca",
+        "explanation": "Prepara l'indice per trovare in fretta file, mail e impostazioni dalla ricerca di Windows.",
+        "advice": "Lavora soprattutto dopo un'installazione o tanti file nuovi, poi si calma. Se non cerchi mai file dalla barra puoi metterlo su Manuale; la ricerca di app e impostazioni continua a funzionare, quella dei file diventa lenta.",
+        "exes": [
+          "SearchIndexer.exe",
+          "SearchProtocolHost.exe",
+          "SearchFilterHost.exe"
+        ],
+        "services": [
+          "WSearch"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "delivery-opt",
+        "kind": "windows",
+        "title": "Ottimizzazione recapito",
+        "explanation": "Scarica gli aggiornamenti di Windows e dello Store, anche da altri PC.",
+        "advice": "Il servizio serve a Windows Update. Lo scambio con PC su Internet si spegne con la voce del Debloat.",
+        "services": [
+          "DoSvc"
+        ],
+        "catalogItem": "wu.p2p"
+      },
+      {
+        "id": "diagnostics",
+        "kind": "windows",
+        "title": "Diagnostica di Windows",
+        "explanation": "Cerca e risolve da solo problemi di rete, dischi e driver, e tiene la cronologia di affidabilità.",
+        "advice": "Usa pochissimo. Senza, gli strumenti di risoluzione dei problemi di Windows non funzionano.",
+        "services": [
+          "DPS",
+          "WdiServiceHost",
+          "WdiSystemHost",
+          "PcaSvc",
+          "TroubleshootingSvc"
+        ]
+      },
+      {
+        "id": "win-network",
+        "kind": "windows",
+        "title": "Rete e dispositivi di Windows",
+        "explanation": "Servizi di rete, VPN, Bluetooth, radio e dispositivi: partono quando servono.",
+        "advice": "Lasciali: usano pochissimo e senza alcuni la rete o i dispositivi smettono di funzionare.",
+        "services": [
+          "iphlpsvc",
+          "lmhosts",
+          "RasMan",
+          "SstpSvc",
+          "NcbService",
+          "NetSetupSvc",
+          "RmSvc",
+          "DeviceAssociationService",
+          "BluetoothUserService_*",
+          "DusmSvc",
+          "smphost",
+          "HvHost",
+          "seclogon",
+          "AppIDSvc",
+          "W32Time",
+          "Wcncsvc",
+          "DeviceAssociationBrokerSvc_*"
+        ]
+      },
+      {
+        "id": "cdp",
+        "kind": "windows",
+        "title": "Piattaforma dispositivi connessi",
+        "explanation": "Collega il PC ad altri dispositivi: Condivisione nelle vicinanze, appunti nel cloud, Collegamento al telefono.",
+        "advice": "Se non usi nessuna di queste funzioni si può mettere su Manuale, ma alcune parti di Windows (Impostazioni › Sistema › Condivisione nelle vicinanze) smettono di funzionare.",
+        "services": [
+          "CDPSvc"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "inventory",
+        "kind": "optional",
+        "title": "Inventario e compatibilità delle app",
+        "explanation": "Fa l'inventario di programmi e dispositivi per i controlli di compatibilità degli aggiornamenti; i dati finiscono anche nella telemetria.",
+        "advice": "Gira soprattutto dopo installazioni e aggiornamenti. Non serve al funzionamento quotidiano; se lo metti su Manuale gli aggiornamenti di Windows continuano.",
+        "services": [
+          "InventorySvc"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "file-share",
+        "kind": "optional",
+        "title": "Condivisione di file e stampanti",
+        "explanation": "Il servizio «Server»: rende disponibili in rete le cartelle e le stampanti condivise di questo PC.",
+        "advice": "Se non condividi cartelle o stampanti con altri PC della rete, puoi metterlo su Manuale.",
+        "services": [
+          "LanmanServer"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "scanner",
+        "kind": "optional",
+        "title": "Acquisizione immagini (scanner e fotocamere)",
+        "explanation": "Il servizio WIA per scanner e fotocamere collegati.",
+        "advice": "Se non hai scanner puoi metterlo su Manuale: parte da solo quando colleghi un dispositivo.",
+        "services": [
+          "StiSvc"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "link-tracking",
+        "kind": "optional",
+        "title": "Tracciamento dei collegamenti",
+        "explanation": "Aggiorna i collegamenti ai file spostati tra dischi NTFS o in rete.",
+        "advice": "Su un PC di casa serve poco; si può mettere su Manuale.",
+        "services": [
+          "TrkWks"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "whesvc",
+        "kind": "windows",
+        "title": "Salute ed esperienze ottimizzate di Windows",
+        "explanation": "Controlla lo stato di Windows e propone ottimizzazioni e suggerimenti.",
+        "advice": "Usa pochissimo. Lascialo, salvo che lo veda pesare a lungo.",
+        "services": [
+          "whesvc"
+        ]
+      },
+      {
+        "id": "insider",
+        "kind": "windows",
+        "title": "Programma Windows Insider",
+        "explanation": "Serve a ricevere le build Insider di Windows.",
+        "advice": "Se il PC è iscritto al programma Insider va lasciato acceso; se non lo è, resta fermo da solo.",
+        "services": [
+          "wisvc"
+        ]
+      },
+      {
+        "id": "ai-fabric",
+        "kind": "windows",
+        "title": "Servizio IA di Windows",
+        "explanation": "Fa girare le funzioni di intelligenza artificiale di Windows (Recall, Click to Do, funzioni IA di Paint e Blocco note).",
+        "advice": "Se non usi queste funzioni, spegnile con le voci del Debloat: il servizio parte solo quando serve.",
+        "services": [
+          "WSAIFabricSvc"
+        ],
+        "catalogItem": "adv.ai-service"
+      },
+      {
+        "id": "user-data",
+        "kind": "windows",
+        "title": "Dati di contatti, posta e calendario",
+        "explanation": "Tengono contatti, messaggi e appuntamenti per le app di Windows.",
+        "advice": "Sono servizi per utente: si fermano da soli quando non servono. Spegnerli rompe app e ricerca.",
+        "services": [
+          "PimIndexMaintenanceSvc_*",
+          "UnistoreSvc_*",
+          "UserDataSvc_*",
+          "NPSMSvc_*",
+          "DevicesFlowUserSvc_*",
+          "BcastDVRUserService_*"
+        ]
+      },
+      {
+        "id": "sync-host",
+        "kind": "optional",
+        "title": "Sincronizzazione di posta e calendario",
+        "explanation": "Sincronizza posta, calendario e contatti delle app di Windows e dell'account Microsoft.",
+        "advice": "Se non usi le app Posta e Calendario di Windows non serve, ma è un servizio per utente: si ferma solo dal registro. Usa pochissimo.",
+        "services": [
+          "OneSyncSvc_*",
+          "MessagingService_*"
+        ]
+      },
+      {
+        "id": "drivers-gpu",
+        "kind": "windows",
+        "title": "Driver della scheda video",
+        "explanation": "Parte del driver di NVIDIA, AMD o Intel: tiene le impostazioni dello schermo, i profili e le funzioni del driver.",
+        "advice": "Va lasciato: fermarlo può togliere il Pannello di controllo del driver e le sue impostazioni.",
+        "exes": [
+          "NVDisplay.Container.exe",
+          "atiesrxx.exe",
+          "atieclxx.exe",
+          "igfxEM.exe",
+          "igfxCUIService.exe",
+          "IntelCpHDCPSvc.exe",
+          "IntelCpHeciSvc.exe"
+        ],
+        "services": [
+          "NVDisplay.ContainerLocalSystem",
+          "AMD External Events Utility",
+          "igfxCUIService2.0.0.0",
+          "cplspcon",
+          "cphs"
+        ]
+      },
+      {
+        "id": "drivers-audio",
+        "kind": "windows",
+        "title": "Driver audio",
+        "explanation": "Parte del driver audio (Realtek, Waves, Dolby…): effetti, jack e pannello audio.",
+        "advice": "Lascialo: senza, possono smettere di funzionare il pannello audio o il riconoscimento delle cuffie.",
+        "exes": [
+          "RtkAudUService64.exe",
+          "RAVBg64.exe",
+          "WavesSvc64.exe",
+          "WavesSysSvc64.exe",
+          "DolbyDAX2API.exe"
+        ],
+        "services": [
+          "RtkAudioUniversalService",
+          "WavesSysSvc"
+        ]
+      },
+      {
+        "id": "security-tray",
+        "kind": "windows",
+        "title": "Icona di Sicurezza di Windows",
+        "explanation": "L'icona dello scudo vicino all'orologio. La protezione funziona anche senza.",
+        "advice": "Se non ti serve vederla, spegnila da Impostazioni › App › Avvio: la sicurezza resta attiva.",
+        "exes": [
+          "SecurityHealthSystray.exe"
+        ]
+      },
+      {
+        "id": "update-notify",
+        "kind": "windows",
+        "title": "Avvisi di Windows Update",
+        "explanation": "Mostra gli avvisi di riavvio dopo gli aggiornamenti.",
+        "advice": "Lascialo: parte solo quando c'è qualcosa da dire.",
+        "exes": [
+          "MoNotificationUx.exe",
+          "MusNotification.exe",
+          "MusNotifyIcon.exe"
+        ]
+      },
+      {
+        "id": "wsl",
+        "kind": "optional",
+        "title": "WSL o macchina virtuale",
+        "explanation": "La memoria di WSL (Linux in Windows) o di una macchina virtuale accesa.",
+        "advice": "Se non la stai usando, chiudila: per WSL scrivi «wsl --shutdown» in un terminale.",
+        "exes": [
+          "vmmem",
+          "vmmemWSL",
+          "vmmem.exe",
+          "vmcompute.exe",
+          "wslservice.exe"
+        ],
+        "manual": "Per WSL: apri un terminale e scrivi «wsl --shutdown». Per una macchina virtuale: spegnila da Hyper-V o dal suo programma."
+      },
+      {
+        "id": "diagtrack",
+        "kind": "bloat",
+        "title": "Telemetria (DiagTrack)",
+        "explanation": "«Esperienze utente connesse e telemetria»: manda a Microsoft i dati di diagnostica.",
+        "advice": "Non serve al funzionamento del PC. Il Debloat ha la voce che lo spegne con la telemetria al minimo.",
+        "services": [
+          "DiagTrack"
+        ],
+        "catalogItem": "adv.diagtrack"
+      },
+      {
+        "id": "telemetry-tasks",
+        "kind": "bloat",
+        "title": "Raccolta di dati di compatibilità",
+        "explanation": "Controlla programmi e dispositivi e manda i dati a Microsoft (Microsoft Compatibility Appraiser, Device Census).",
+        "advice": "Parte da attività pianificate, a volte usa parecchio disco e CPU per qualche minuto. Non serve al PC.",
+        "exes": [
+          "CompatTelRunner.exe",
+          "DeviceCensus.exe"
+        ],
+        "tasks": [
+          "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+          "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser Exp",
+          "\\Microsoft\\Windows\\Application Experience\\StartupAppTask",
+          "\\Microsoft\\Windows\\Device Information\\Device",
+          "\\Microsoft\\Windows\\Device Information\\Device User"
+        ],
+        "catalogItem": "adv.telemetry-extra"
+      },
+      {
+        "id": "wap-push",
+        "kind": "bloat",
+        "title": "Instradamento dei messaggi push (dmwappushservice)",
+        "explanation": "Riceve messaggi di gestione dei dispositivi e aiuta la telemetria.",
+        "advice": "Su un PC di casa non serve.",
+        "services": [
+          "dmwappushservice"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "error-report",
+        "kind": "optional",
+        "title": "Segnalazione errori di Windows",
+        "explanation": "Quando un programma si blocca prepara la segnalazione per Microsoft.",
+        "advice": "Parte solo dopo un blocco. Se non vuoi mandare segnalazioni c'è la voce del Debloat.",
+        "exes": [
+          "WerFault.exe",
+          "wermgr.exe"
+        ],
+        "services": [
+          "WerSvc"
+        ],
+        "catalogItem": "adv.telemetry-extra"
+      },
+      {
+        "id": "maps",
+        "kind": "bloat",
+        "title": "Gestione mappe scaricate",
+        "explanation": "Aggiorna le mappe offline dell'app Mappe.",
+        "advice": "Se non usi le mappe offline non serve.",
+        "services": [
+          "MapsBroker"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "location",
+        "kind": "optional",
+        "title": "Servizio di localizzazione",
+        "explanation": "Dice alle app dove si trova il PC.",
+        "advice": "Se nessuna app ne ha bisogno (meteo, mappe, Trova dispositivo), spegni la localizzazione.",
+        "services": [
+          "lfsvc"
+        ],
+        "catalogItem": "privacy.location"
+      },
+      {
+        "id": "retail-demo",
+        "kind": "bloat",
+        "title": "Modalità demo per i negozi",
+        "explanation": "Serve solo ai PC esposti nei negozi.",
+        "advice": "Non serve.",
+        "services": [
+          "RetailDemo"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "fax",
+        "kind": "bloat",
+        "title": "Fax",
+        "explanation": "Il servizio per mandare e ricevere fax.",
+        "advice": "Senza un modem fax non serve.",
+        "services": [
+          "Fax"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "wmp-share",
+        "kind": "bloat",
+        "title": "Condivisione di Windows Media Player",
+        "explanation": "Condivide la libreria multimediale in rete.",
+        "advice": "Se non condividi musica e video con altri dispositivi non serve.",
+        "services": [
+          "WMPNetworkSvc"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "payments",
+        "kind": "bloat",
+        "title": "Pagamenti e NFC",
+        "explanation": "Pagamenti con NFC e portafoglio di Windows.",
+        "advice": "Su un PC fisso non serve.",
+        "services": [
+          "SEMgrSvc",
+          "WalletService"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "print",
+        "kind": "optional",
+        "title": "Coda di stampa",
+        "explanation": "Gestisce stampanti e stampa su PDF.",
+        "advice": "Se non stampi mai (neanche «Microsoft Print to PDF») puoi metterlo su Manuale.",
+        "exes": [
+          "spoolsv.exe"
+        ],
+        "services": [
+          "Spooler"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "bluetooth",
+        "kind": "optional",
+        "title": "Bluetooth",
+        "explanation": "Collega cuffie, mouse, tastiere e telefoni Bluetooth.",
+        "advice": "Se il PC non usa il Bluetooth puoi spegnerlo dalle impostazioni; il servizio resta ma non lavora.",
+        "services": [
+          "bthserv",
+          "BTAGService",
+          "BthAvctpSvc"
+        ]
+      },
+      {
+        "id": "phone-svc",
+        "kind": "optional",
+        "title": "Servizio telefono",
+        "explanation": "Gestisce le chiamate dal PC con il telefono collegato.",
+        "advice": "Se non chiami dal PC non serve.",
+        "services": [
+          "PhoneSvc"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "family",
+        "kind": "bloat",
+        "title": "Controllo genitori (Microsoft Family)",
+        "explanation": "Applica i limiti di Microsoft Family.",
+        "advice": "Senza account di bambini non serve.",
+        "services": [
+          "WpcMonSvc"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "offline-files",
+        "kind": "bloat",
+        "title": "File offline",
+        "explanation": "Tiene copie locali di cartelle di rete aziendali.",
+        "advice": "A casa non serve.",
+        "services": [
+          "CscService"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "ssdp",
+        "kind": "optional",
+        "title": "Rilevamento dispositivi in rete (SSDP/UPnP)",
+        "explanation": "Trova TV, stampanti e dispositivi multimediali in rete.",
+        "advice": "Se non trasmetti a TV o dispositivi della rete puoi metterlo su Manuale.",
+        "services": [
+          "SSDPSRV",
+          "upnphost"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "remote-registry",
+        "kind": "bloat",
+        "title": "Registro remoto",
+        "explanation": "Permette di modificare il registro di questo PC da un altro.",
+        "advice": "Su un PC di casa deve restare disattivato.",
+        "services": [
+          "RemoteRegistry"
+        ],
+        "serviceStart": "disabled"
+      },
+      {
+        "id": "xbox-services",
+        "kind": "optional",
+        "title": "Servizi Xbox",
+        "explanation": "Accesso a Xbox Live, salvataggi dei giochi nel cloud e controller Xbox.",
+        "advice": "Servono ai giochi del Game Pass e dello Store e ai controller Xbox. Se non ne usi, si possono mettere su Manuale.",
+        "services": [
+          "XblAuthManager",
+          "XblGameSave",
+          "XboxNetApiSvc",
+          "XboxGipSvc"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "gaming-services",
+        "kind": "optional",
+        "title": "Gaming Services",
+        "explanation": "Servizi per installare e far partire i giochi del Game Pass e dello Store.",
+        "advice": "Se non giochi a titoli del Game Pass o dello Store non servono.",
+        "exes": [
+          "GamingServices.exe",
+          "GamingServicesNet.exe"
+        ],
+        "services": [
+          "GamingServices",
+          "GamingServicesNet"
+        ],
+        "packages": [
+          "Microsoft.GamingServices_8wekyb3d8bbwe"
+        ],
+        "catalogItem": "app.gaming-services"
+      },
+      {
+        "id": "game-bar",
+        "kind": "optional",
+        "title": "Xbox Game Bar",
+        "explanation": "La barra dei giochi (Win+G): registrazione, prestazioni, chat.",
+        "advice": "Se non la usi, spegni la registrazione dei giochi o togli la Game Bar con le voci del Debloat.",
+        "exes": [
+          "GameBar.exe",
+          "GameBarFTServer.exe",
+          "GameBarPresenceWriter.exe"
+        ],
+        "packages": [
+          "Microsoft.XboxGamingOverlay_8wekyb3d8bbwe"
+        ],
+        "catalogItem": "gaming.capture"
+      },
+      {
+        "id": "xbox-app",
+        "kind": "optional",
+        "title": "App Xbox",
+        "explanation": "L'app Xbox per PC.",
+        "advice": "Se non la usi, il Debloat la toglie.",
+        "exes": [
+          "XboxPcApp.exe",
+          "XboxPcAppFT.exe",
+          "XboxPcTray.exe"
+        ],
+        "packages": [
+          "Microsoft.GamingApp_8wekyb3d8bbwe"
+        ],
+        "catalogItem": "app.xbox"
+      },
+      {
+        "id": "phone-link",
+        "kind": "bloat",
+        "title": "Collegamento al telefono",
+        "explanation": "Collega un telefono Android o iPhone al PC per notifiche, foto e messaggi.",
+        "advice": "Se non lo usi gira comunque in background. Il Debloat ha la voce che lo toglie del tutto.",
+        "exes": [
+          "PhoneExperienceHost.exe",
+          "YourPhone.exe",
+          "YourPhoneServer.exe"
+        ],
+        "packages": [
+          "Microsoft.YourPhone_8wekyb3d8bbwe"
+        ],
+        "catalogItem": "app.phone-link"
+      },
+      {
+        "id": "cross-device",
+        "kind": "optional",
+        "title": "Dispositivi mobili (esperienze tra dispositivi)",
+        "explanation": "Il servizio di Windows che collega il telefono al PC: notifiche, foto, uso del telefono come webcam, Collegamento al telefono.",
+        "advice": "Se non colleghi il telefono al PC non serve. È una parte di Windows, non di Collegamento al telefono: togliere quell'app non lo ferma.",
+        "exes": [
+          "CrossDeviceService.exe",
+          "CrossDeviceSettingsHost.exe"
+        ],
+        "packages": [
+          "MicrosoftWindows.CrossDevice_cw5n1h2txyewy"
+        ],
+        "manual": "Impostazioni › Bluetooth e dispositivi › Dispositivi mobili: spegni «Consenti al PC di accedere ai dispositivi mobili»."
+      },
+      {
+        "id": "cross-device-resume",
+        "kind": "windows",
+        "title": "Riprendi (continua dal telefono)",
+        "explanation": "La funzione «Riprendi» di Windows 11: continua sul PC quello che stavi facendo sul telefono. Windows avvia questo processo a ogni accesso anche quando la funzione è spenta.",
+        "advice": "Con la funzione spenta non lavora: pochi MB e niente CPU. Windows non ha un modo ufficiale per non farlo partire; i metodi che girano in rete (ViVeTool, un'attività che lo chiude all'accesso) sono fragili e gli aggiornamenti li annullano. Meglio lasciarlo.",
+        "exes": [
+          "CrossDeviceResume.exe"
+        ],
+        "manual": "Per spegnere la funzione: Impostazioni › App › Riprendi (su alcune versioni: Bluetooth e dispositivi › Dispositivi mobili). Il processo resta aperto lo stesso: è normale e non pesa."
+      },
+      {
+        "id": "widgets",
+        "kind": "bloat",
+        "title": "Widget",
+        "explanation": "Il pannello con notizie, meteo e borsa (Win+W).",
+        "advice": "Tiene aperto un browser nascosto anche se non lo guardi mai. La voce del Debloat «Niente Widget» lo spegne.",
+        "exes": [
+          "Widgets.exe",
+          "WidgetService.exe",
+          "WidgetBoard.exe"
+        ],
+        "packages": [
+          "MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy"
+        ],
+        "catalogItem": "taskbar.widgets"
+      },
+      {
+        "id": "copilot",
+        "kind": "optional",
+        "title": "Copilot",
+        "explanation": "L'app Copilot di Microsoft.",
+        "advice": "Se non la usi, il Debloat la toglie e spegne Copilot in Windows.",
+        "exes": [
+          "Copilot.exe",
+          "M365Copilot.exe"
+        ],
+        "packages": [
+          "Microsoft.Copilot_8wekyb3d8bbwe",
+          "Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe"
+        ],
+        "catalogItem": "app.copilot"
+      },
+      {
+        "id": "cortana",
+        "kind": "bloat",
+        "title": "Cortana",
+        "explanation": "Il vecchio assistente vocale di Windows.",
+        "advice": "Non è più usato.",
+        "exes": [
+          "Cortana.exe"
+        ],
+        "packages": [
+          "Microsoft.549981C3F5F10_8wekyb3d8bbwe"
+        ]
+      },
+      {
+        "id": "photos-bg",
+        "kind": "optional",
+        "title": "Foto (in background)",
+        "explanation": "L'app Foto, che lavora anche chiusa per indicizzare immagini e OneDrive.",
+        "advice": "Se la apri solo ogni tanto, togli il permesso di lavorare in background.",
+        "exes": [
+          "Microsoft.Photos.exe",
+          "PhotosService.exe"
+        ],
+        "packages": [
+          "Microsoft.Windows.Photos_8wekyb3d8bbwe"
+        ]
+      },
+      {
+        "id": "teams",
+        "kind": "optional",
+        "title": "Microsoft Teams",
+        "explanation": "Chat e riunioni di Microsoft.",
+        "advice": "Se non lo usi, il Debloat lo toglie; se lo usi, spegni l'avvio automatico.",
+        "exes": [
+          "ms-teams.exe",
+          "msteams.exe",
+          "Teams.exe"
+        ],
+        "packages": [
+          "MSTeams_8wekyb3d8bbwe",
+          "MicrosoftTeams_8wekyb3d8bbwe"
+        ],
+        "catalogItem": "app.teams"
+      },
+      {
+        "id": "onedrive",
+        "kind": "optional",
+        "title": "OneDrive",
+        "explanation": "Sincronizza file e cartelle con il cloud di Microsoft.",
+        "advice": "Se non lo usi, il Debloat lo disinstalla. Se lo usi, lascialo: senza, i file smettono di sincronizzarsi.",
+        "exes": [
+          "OneDrive.exe",
+          "FileCoAuth.exe",
+          "Microsoft.SharePoint.exe",
+          "OneDrive.Sync.Service.exe",
+          "OneDriveStandaloneUpdater.exe"
+        ],
+        "services": [
+          "OneDrive Updater Service"
+        ],
+        "catalogItem": "adv.onedrive",
+        "manual": "Se lo usi ma non vuoi che parta da solo: icona di OneDrive › rotella › Impostazioni › «Avvia OneDrive all'accesso a Windows» spento."
+      },
+      {
+        "id": "edge",
+        "kind": "optional",
+        "title": "Microsoft Edge in background",
+        "explanation": "Edge resta aperto in background (Avvio rapido, estensioni) anche con le finestre chiuse.",
+        "advice": "Se non usi Edge, il Debloat lo disinstalla. Se lo usi, spegni l'avvio rapido nelle sue impostazioni.",
+        "exes": [
+          "msedge.exe"
+        ],
+        "catalogItem": "adv.edge",
+        "manual": "In Edge: Impostazioni › Sistema e prestazioni: spegni «Avvio rapido» e «Continua a eseguire estensioni e app in background quando Microsoft Edge è chiuso»."
+      },
+      {
+        "id": "edge-update",
+        "kind": "optional",
+        "title": "Aggiornamento di Edge e WebView2",
+        "explanation": "Aggiorna Edge e WebView2 (il motore web usato da molte app).",
+        "advice": "Serve anche se Edge è stato tolto: WebView2 va tenuto aggiornato. Parte da solo ogni tanto e si chiude.",
+        "exes": [
+          "MicrosoftEdgeUpdate.exe",
+          "MicrosoftEdge_X64_*"
+        ],
+        "services": [
+          "edgeupdate",
+          "edgeupdatem",
+          "MicrosoftEdgeElevationService"
+        ]
+      },
+      {
+        "id": "webview2",
+        "kind": "optional",
+        "title": "WebView2",
+        "explanation": "Il motore web dentro altre app (Widget, Teams, Collegamento al telefono, Outlook…).",
+        "advice": "Conta per l'app che lo ha aperto: guarda quella.",
+        "exes": [
+          "msedgewebview2.exe"
+        ],
+        "helper": true
+      },
+      {
+        "id": "office-c2r",
+        "kind": "optional",
+        "title": "Aggiornamento di Microsoft Office",
+        "explanation": "Installa e aggiorna Office (Click-to-Run).",
+        "advice": "Se usi Office lascialo; se Office non c'è più, è un resto da disinstallare in Programmi.",
+        "exes": [
+          "OfficeClickToRun.exe",
+          "OfficeC2RClient.exe"
+        ],
+        "services": [
+          "ClickToRunSvc"
+        ]
+      },
+      {
+        "id": "ms-security-app",
+        "kind": "optional",
+        "title": "Microsoft Defender (app di Microsoft 365)",
+        "explanation": "L'app di sicurezza di Microsoft 365 per la famiglia: non è l'antivirus di Windows.",
+        "advice": "L'antivirus di Windows protegge lo stesso; se non usi le funzioni dell'abbonamento la puoi disinstallare.",
+        "exes": [
+          "MicrosoftSecurityApp.exe",
+          "DefenderSecurityApp.exe"
+        ]
+      },
+      {
+        "id": "google-update",
+        "kind": "optional",
+        "title": "Aggiornamento di Google (Chrome)",
+        "explanation": "Aggiorna Chrome e le altre app di Google.",
+        "advice": "Parte ogni tanto e si chiude. Senza, Chrome si aggiorna solo quando lo apri.",
+        "exes": [
+          "GoogleUpdate.exe",
+          "GoogleCrashHandler.exe",
+          "GoogleCrashHandler64.exe"
+        ],
+        "services": [
+          "gupdate",
+          "gupdatem",
+          "GoogleUpdaterService*",
+          "GoogleUpdaterInternalService*",
+          "GoogleChromeElevationService"
+        ],
+        "paths": [
+          "\\google\\googleupdater\\",
+          "\\google\\update\\"
+        ]
+      },
+      {
+        "id": "adobe-update",
+        "kind": "optional",
+        "title": "Aggiornamento di Adobe",
+        "explanation": "Controlla gli aggiornamenti di Acrobat Reader e delle app Adobe.",
+        "advice": "Si può mettere su Manuale: gli aggiornamenti li trovi aprendo il programma.",
+        "exes": [
+          "AdobeARM.exe",
+          "armsvc.exe",
+          "AdobeUpdateService.exe"
+        ],
+        "services": [
+          "AdobeARMservice",
+          "AdobeUpdateService"
+        ],
+        "serviceStart": "manual"
+      },
+      {
+        "id": "adobe-cc",
+        "kind": "bloat",
+        "title": "Processi di Adobe Creative Cloud",
+        "explanation": "Sincronizzazione, controllo della licenza e notifiche di Creative Cloud.",
+        "advice": "Restano aperti anche quando non usi programmi Adobe. Il controllo della licenza (AGS) non serve per usarli.",
+        "exes": [
+          "CCXProcess.exe",
+          "CoreSync.exe",
+          "Creative Cloud Helper.exe",
+          "AdobeIPCBroker.exe",
+          "AGSService.exe",
+          "AGMService.exe",
+          "Adobe Desktop Service.exe",
+          "CCLibrary.exe",
+          "AdobeCollabSync.exe"
+        ],
+        "services": [
+          "AGSService",
+          "AGMService",
+          "AdobeUpdateService"
+        ],
+        "manual": "In Creative Cloud: Preferenze › Generali: spegni «Avvia Creative Cloud all'accesso».",
+        "serviceStart": "manual"
+      },
+      {
+        "id": "java-update",
+        "kind": "bloat",
+        "title": "Aggiornamento di Java",
+        "explanation": "Controlla gli aggiornamenti di Java.",
+        "advice": "Si può togliere dall'avvio.",
+        "exes": [
+          "jusched.exe",
+          "jucheck.exe"
+        ]
+      },
+      {
+        "id": "apple",
+        "kind": "optional",
+        "title": "Servizi di Apple",
+        "explanation": "Bonjour, iTunes e iCloud.",
+        "advice": "Servono solo se usi iTunes, iCloud o un iPhone collegato.",
+        "exes": [
+          "iTunesHelper.exe",
+          "APSDaemon.exe",
+          "mDNSResponder.exe",
+          "AppleMobileDeviceService.exe"
+        ],
+        "services": [
+          "Bonjour Service",
+          "Apple Mobile Device Service"
+        ]
+      },
+      {
+        "id": "steam",
+        "kind": "optional",
+        "title": "Steam",
+        "explanation": "Il client di Steam.",
+        "advice": "Se non giochi, chiudilo o togli l'avvio automatico dalle sue impostazioni.",
+        "exes": [
+          "steam.exe",
+          "steamservice.exe"
+        ],
+        "services": [
+          "Steam Client Service"
+        ],
+        "manual": "In Steam: Steam › Impostazioni › Interfaccia: spegni «Esegui Steam all'avvio del computer»."
+      },
+      {
+        "id": "steam-helper",
+        "kind": "optional",
+        "title": "Finestre web di Steam",
+        "explanation": "Il browser interno di Steam.",
+        "advice": "Conta per Steam.",
+        "exes": [
+          "steamwebhelper.exe"
+        ],
+        "helper": true
+      },
+      {
+        "id": "epic",
+        "kind": "optional",
+        "title": "Epic Games Launcher",
+        "explanation": "Il negozio di Epic Games.",
+        "advice": "Se non giochi, togli l'avvio automatico dalle sue impostazioni.",
+        "exes": [
+          "EpicGamesLauncher.exe",
+          "EpicWebHelper.exe",
+          "EpicOnlineServices.exe"
+        ]
+      },
+      {
+        "id": "discord",
+        "kind": "optional",
+        "title": "Discord",
+        "explanation": "Chat vocale e testuale.",
+        "advice": "Se non lo usi sempre, togli l'avvio automatico.",
+        "exes": [
+          "Discord.exe",
+          "DiscordPTB.exe",
+          "DiscordCanary.exe"
+        ],
+        "manual": "In Discord: Impostazioni utente › Impostazioni di Windows: spegni «Apri Discord»."
+      },
+      {
+        "id": "spotify",
+        "kind": "optional",
+        "title": "Spotify",
+        "explanation": "Il lettore di Spotify.",
+        "advice": "Se non lo usi sempre, togli l'avvio automatico.",
+        "exes": [
+          "Spotify.exe"
+        ],
+        "manual": "In Spotify: Impostazioni › Avvio e comportamento finestra: «Apri Spotify automaticamente all'accesso» su «No»."
+      },
+      {
+        "id": "nvidia-app",
+        "kind": "optional",
+        "title": "NVIDIA App e overlay",
+        "explanation": "L'app NVIDIA (prima GeForce Experience): overlay, registrazione, filtri e aggiornamento dei driver.",
+        "advice": "Se non usi overlay e registrazione, spegnili nella NVIDIA App: restano solo i servizi del driver.",
+        "exes": [
+          "NVIDIA Overlay.exe",
+          "NVIDIA Share.exe",
+          "nvsphelper64.exe",
+          "NVIDIA Web Helper.exe",
+          "NVIDIA app.exe",
+          "nvcontainer.exe"
+        ],
+        "services": [
+          "NvContainerLocalSystem"
+        ],
+        "manual": "Nella NVIDIA App: Impostazioni › Funzionalità: spegni «Overlay NVIDIA». Per gli altri processi c'è il flusso «Ripulisci la NVIDIA App con Claude» nel Debloat."
+      },
+      {
+        "id": "amd-software",
+        "kind": "optional",
+        "title": "AMD Software",
+        "explanation": "Il pannello dei driver AMD con overlay e registrazione.",
+        "advice": "Se non usi overlay e registrazione, spegnili nel pannello.",
+        "exes": [
+          "RadeonSoftware.exe",
+          "AMDRSServ.exe",
+          "AMDRSSrcExt.exe",
+          "cncmd.exe"
+        ]
+      },
+      {
+        "id": "vendor-tools",
+        "kind": "optional",
+        "title": "Programmi del produttore del PC",
+        "explanation": "Programmi di ASUS, MSI, Lenovo, Dell, HP, Acer per aggiornamenti, garanzia, luci e ventole.",
+        "advice": "Alcuni servono (ventole, tasti speciali dei portatili), altri sono solo pubblicità e telemetria. Chiedi a Claude per quello preciso.",
+        "exes": [
+          "ArmouryCrate.exe",
+          "ArmouryCrate.Service.exe",
+          "AsusCertService.exe",
+          "LightingService.exe",
+          "MSI.CentralServer.exe",
+          "LenovoVantageService.exe",
+          "SupportAssistAgent.exe",
+          "Dell.TechHub.exe",
+          "HPAnalytics.exe",
+          "AcerQAAgent.exe"
+        ],
+        "services": [
+          "ArmouryCrateService",
+          "AsusAppService",
+          "LenovoVantageService",
+          "SupportAssistAgent",
+          "Dell TechHub",
+          "HPAppHelperCap"
+        ]
+      },
+      {
+        "id": "peripherals",
+        "kind": "optional",
+        "title": "Programmi di mouse, tastiere e cuffie",
+        "explanation": "Logitech G HUB, Razer Synapse, Corsair iCUE, SteelSeries GG.",
+        "advice": "Servono per macro, luci e profili. Se i tuoi profili sono salvati nella memoria del dispositivo, puoi togliere l'avvio automatico.",
+        "exes": [
+          "lghub.exe",
+          "lghub_agent.exe",
+          "lghub_updater.exe",
+          "RazerCentralService.exe",
+          "Razer Synapse 3.exe",
+          "iCUE.exe",
+          "Corsair.Service.exe",
+          "SteelSeriesGG.exe",
+          "SteelSeriesEngine.exe"
+        ]
       }
     ]
   }

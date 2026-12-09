@@ -73,7 +73,7 @@ void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const ch
                 ImGui::SetCursorPosY(y + px(8) - ImGui::GetStyle().FramePadding.y);
                 bool chosen = setup_chosen_.count(fix->item.id) != 0;
                 ImGui::BeginDisabled(tweaks_.busy());
-                if (ImGui::Checkbox(("##fix" + id).c_str(), &chosen)) {
+                if (checkbox(("##fix" + id).c_str(), &chosen)) {
                     if (chosen)
                         setup_chosen_.insert(fix->item.id);
                     else
@@ -89,27 +89,37 @@ void AppShell::draw_check_groups(const std::vector<CheckGroup>& groups, const ch
             if (!open)
                 continue;
             ImGui::Indent(px(22));
-            if (!item.expected.empty() && !show_expected)
-                text_secondary(("Atteso: " + u8(item.expected)).c_str());
-            if (!item.explanation.empty())
-                text_secondary(u8(item.explanation).c_str());
-            if (!item.action.empty()) {
-                ImGui::Dummy({ 0, px(2) });
-                small_heading("Cosa fare");
-                text_secondary(u8(item.action).c_str());
+            begin_details(("##det" + id).c_str());
+            // Value now and what it should be; what it means; what to do; the fix; where; source.
+            detail_label("Adesso");
+            detail_text((u8(item.current.empty() ? L"non letto" : item.current) +
+                         (!item.expected.empty() && item.expected != item.current ? "   →   atteso: " + u8(item.expected)
+                          : !item.expected.empty()                               ? "  ·  come atteso"
+                                                                                 : ""))
+                            .c_str());
+            if (!item.explanation.empty()) {
+                detail_gap();
+                detail_label("Cosa significa");
+                detail_text(u8(item.explanation).c_str());
             }
-            if (const std::wstring link = check_settings_link(item.id); !link.empty()) {
-                if (item.action.empty())
-                    ImGui::Dummy({ 0, px(2) });
-                if (secondary_button((glyph(icon::kOpenExternal) + "  Apri in Windows##win" + id).c_str()) && !open_windows_setting(link))
-                    log::warning(L"Non si apre in Windows: " + link);
+            if (!item.action.empty()) {
+                detail_gap();
+                detail_label("Cosa fare");
+                detail_text(u8(item.action).c_str());
             }
             if (fixes)
                 draw_check_fix(item);
-            if (!item.source.empty())
-                text_tertiary(("Fonte: " + u8(item.source)).c_str());
+            if (const std::wstring link = check_settings_link(item.id); !link.empty()) {
+                detail_gap();
+                if (ghost_button((glyph(icon::kOpenExternal) + "  Apri in Windows##win" + id).c_str()) && !open_windows_setting(link))
+                    log::warning(L"Non si apre in Windows: " + link);
+            }
+            if (!item.source.empty()) {
+                detail_gap();
+                detail_code(("Fonte: " + u8(item.source)).c_str());
+            }
+            end_details();
             ImGui::Unindent(px(22));
-            ImGui::Dummy({ 0, px(6) });
         }
         end_card();
     }
@@ -193,7 +203,7 @@ void AppShell::draw_health_page()
         end_card();
     }
 
-    text_tertiary("Errori, avvisi ed eventi critici degli ultimi 30 giorni, raggruppati per causa. Il grafico a destra ha una tacca per giorno: oggi è l'ultima.");
+    hint("Errori, avvisi ed eventi critici degli ultimi 30 giorni, raggruppati per causa. Il grafico a destra ha una tacca per giorno: oggi è l'ultima. Clicca un gruppo per sapere cosa significa e cosa fare.");
     ImGui::Dummy({ 0, px(2) });
 
     for (const auto& g : a->health) {
@@ -233,35 +243,26 @@ void AppShell::draw_health_page()
         ImGui::Dummy({ 0, 0 });
 
         if (open) {
-            ImGui::Dummy({ 0, px(6) });
-            ImGui::Separator();
-            ImGui::Dummy({ 0, px(4) });
-            small_heading("Cosa significa");
-            text_secondary(u8(g.meaning).c_str());
-            ImGui::Dummy({ 0, px(4) });
-            small_heading("Cosa fare");
-            text_secondary(u8(g.action).c_str());
+            ImGui::Dummy({ 0, px(8) });
+            begin_details(("##det" + id).c_str());
+            if (g.resolved == HealthGroup::Resolved::SinceBoot)
+                note(NoteKind::Ok, ("Risolto: non è più successo da quando Windows è partito, " + u8(fmt::when_utc_ticks(s.boot_time)) + ".").c_str());
+            else if (g.resolved == HealthGroup::Resolved::ByUser)
+                note(NoteKind::Ok, "Segnato come risolto da te: se succede di nuovo, torna da guardare.");
+            if (g.resolved != HealthGroup::Resolved::No)
+                detail_gap();
+            detail_label("Cosa significa");
+            detail_text(u8(g.meaning).c_str());
+            detail_gap();
+            detail_label("Cosa fare");
+            detail_text(u8(g.action).c_str());
             if (!g.details.empty()) {
-                ImGui::Dummy({ 0, px(4) });
-                small_heading(g.id == L"bugcheck" ? "Codici" : "Dettagli");
-                for (const auto& d : g.details) {
-                    ImGui::PushStyleColor(ImGuiCol_Text, color::kTextSecondary);
-                    ImGui::Bullet();
-                    ImGui::TextWrapped("%s", u8(d).c_str());
-                    ImGui::PopStyleColor();
-                }
+                detail_gap();
+                detail_label(g.id == L"bugcheck" ? "Codici" : "Dettagli");
+                for (const auto& d : g.details)
+                    detail_text(("•  " + u8(d)).c_str());
             }
-            if (g.resolved == HealthGroup::Resolved::SinceBoot) {
-                ImGui::Dummy({ 0, px(4) });
-                status_dot(color::kOk);
-                ImGui::TextWrapped("Risolto: non è più successo da quando Windows è partito, %s.",
-                                   u8(fmt::when_utc_ticks(s.boot_time)).c_str());
-            } else if (g.resolved == HealthGroup::Resolved::ByUser) {
-                ImGui::Dummy({ 0, px(4) });
-                status_dot(color::kOk);
-                ImGui::TextWrapped("Segnato come risolto da te: se succede di nuovo, torna da guardare.");
-            }
-            ImGui::Dummy({ 0, px(4) });
+            end_details();
             if (secondary_button((glyph(icon::kOpenExternal) + "  Apri la cronologia di affidabilità##" + id).c_str()))
                 open_reliability_history();
             if (g.resolved == HealthGroup::Resolved::ByUser) {
@@ -275,22 +276,22 @@ void AppShell::draw_health_page()
             }
             ImGui::SameLine(0, px(8));
             claude_button(id.c_str(), prompt_health_group(g.title));
-            ImGui::Dummy({ 0, px(6) });
-            small_heading("Dal registro di Windows");
+            ImGui::Dummy({ 0, px(10) });
+            begin_details(("##log" + id).c_str());
+            detail_label("Dal registro di Windows");
             for (const auto& e : g.samples) {
+                detail_gap();
                 const std::string head = std::format("{} · {} {} · {}", u8(fmt::timestamp_utc_ticks(e.time)), u8(e.provider), e.id,
                                                      e.level == 1 ? "critico" : (e.level == 2 ? "errore" : "avviso"));
-                ImGui::PushStyleColor(ImGuiCol_Text, color::kTextSecondary);
-                ImGui::TextWrapped("%s", head.c_str());
-                ImGui::PopStyleColor();
-                if (!e.message.empty()) {
-                    ImGui::Indent(px(16));
-                    text_tertiary(short_message(e.message).c_str());
-                    ImGui::Unindent(px(16));
-                }
+                detail_code(head.c_str());
+                if (!e.message.empty())
+                    detail_text(short_message(e.message).c_str());
             }
-            if (static_cast<size_t>(g.count) > g.samples.size())
-                text_tertiary(std::format("Mostrati i {} più recenti su {}.", g.samples.size(), g.count).c_str());
+            if (static_cast<size_t>(g.count) > g.samples.size()) {
+                detail_gap();
+                detail_code(std::format("Mostrati i {} più recenti su {}.", g.samples.size(), g.count).c_str());
+            }
+            end_details();
         }
         end_card();
     }

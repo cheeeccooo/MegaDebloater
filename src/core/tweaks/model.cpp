@@ -17,7 +17,8 @@ constexpr TypeName kTypeNames[] = {
     { OpType::PowerScheme, L"power-scheme" },   { OpType::PowerSetting, L"power-setting" },
     { OpType::DisplayRefresh, L"display-refresh" }, { OpType::SystemProtection, L"system-protection" },
     { OpType::Appx, L"appx" },                  { OpType::WingetSource, L"winget-source" },
-    { OpType::AppSetting, L"app-setting" },
+    { OpType::AppSetting, L"app-setting" },     { OpType::ScheduledTask, L"scheduled-task" },
+    { OpType::DesktopApp, L"desktop-app" },
 };
 
 std::wstring string_of(const std::vector<uint8_t>& data)
@@ -176,6 +177,10 @@ std::wstring describe_target(const Op& op)
         return L"Sorgente «" + op.key + L"» di winget";
     case OpType::AppSetting:
         return L"App " + op.key.substr(0, op.key.find(L'_')) + L" → " + op.name.substr(op.name.find_last_of(L'\\') + 1);
+    case OpType::ScheduledTask:
+        return L"Attività pianificata " + op.key;
+    case OpType::DesktopApp:
+        return op.key == L"edge" ? L"Microsoft Edge" : op.key == L"onedrive" ? L"OneDrive" : op.key;
     }
     return op.key;
 }
@@ -268,6 +273,10 @@ std::wstring describe_value(const Op& op, const Value& v)
         if (!v.present)
             return L"(predefinito dell'app)";
         return v.text == L"true" ? L"sì" : v.text == L"false" ? L"no" : v.text;
+    case OpType::ScheduledTask:
+        return v.text == L"enabled" ? L"attiva" : v.text == L"disabled" ? L"disattivata" : v.text == L"missing" ? L"non c'è in questa versione" : v.text;
+    case OpType::DesktopApp:
+        return v.text == L"present" ? L"installato" : v.text == L"absent" ? L"tolto" : v.text;
     }
     return v.text;
 }

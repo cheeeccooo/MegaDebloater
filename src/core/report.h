@@ -49,13 +49,16 @@ struct ReportInput {
     std::optional<std::vector<tweaks::StartupEntry>> startup;  // section "avvio" and whole report
     std::optional<std::vector<Program>> programs;              // section "programmi" and whole report
     std::wstring programs_error;
+    // Section "monitor" and whole report: already written by core/monitor (processes_markdown / processes_json).
+    std::optional<std::string> monitor_markdown, monitor_json;
+    std::wstring monitor_error;
 };
 
 // Section names accepted by --section; empty = whole report.
 inline constexpr const wchar_t* kReportSections[] = { L"hardware", L"salute",  L"sistema",   L"catalogo",  L"avvio",
-                                                      L"programmi", L"spazio", L"pulizia",  L"riferimento" };
+                                                      L"programmi", L"spazio", L"pulizia",  L"riferimento", L"monitor" };
 bool is_report_section(const std::wstring& name);
-std::wstring report_sections_list();  // "hardware, salute, sistema, catalogo, avvio, programmi, spazio, pulizia, riferimento"
+std::wstring report_sections_list();  // "hardware, salute, ..., riferimento, monitor"
 
 // UTF-8 text.
 std::string report_markdown(const ReportInput& in, const std::wstring& section);

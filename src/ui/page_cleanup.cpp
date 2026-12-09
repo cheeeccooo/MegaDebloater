@@ -40,7 +40,7 @@ bool category_row(const CleanupCategory& c, bool& checked, bool expanded, bool e
 {
     const std::string id = u8(c.id);
     ImGui::BeginDisabled(!enabled);
-    ImGui::Checkbox(("##chk" + id).c_str(), &checked);
+    checkbox(("##chk" + id).c_str(), &checked);
     ImGui::EndDisabled();
     ImGui::SameLine(0, px(10));
 
@@ -140,7 +140,7 @@ void AppShell::draw_cleanup_defaults_card()
     for (const auto& c : scan->categories) {
         bool on = cleanup_default(c);
         const std::string label = u8(c.title) + (c.selected_by_default() ? std::string() : "  ·  da rivedere");
-        if (ImGui::Checkbox((label + "##def_" + u8(c.id)).c_str(), &on)) {
+        if (checkbox((label + "##def_" + u8(c.id)).c_str(), &on)) {
             if (on == c.selected_by_default())
                 settings_.cleanup_defaults.erase(u8(c.id));  // back to the plan's default: nothing to remember
             else
@@ -323,13 +323,11 @@ void AppShell::draw_cleanup_page()
         else if (c.selectable())
             cleanup_selected_.erase(c.id);
         const float indent = ImGui::GetFrameHeight() + px(10);
-        // «Da rivedere»: why, right under the row, so the choice is informed.
-        if (c.review)
+        // «Da rivedere»: why, in one small line under the row (more in the details).
+        if (c.review && !open)
             if (const char* why = side_effect(c)) {
                 ImGui::Indent(indent);
-                ImGui::PushStyleColor(ImGuiCol_Text, color::kTextTertiary);
-                ImGui::TextWrapped("%s", why);
-                ImGui::PopStyleColor();
+                detail_code(why);
                 ImGui::Unindent(indent);
             }
         if (!c.blocked.empty()) {
@@ -342,22 +340,27 @@ void AppShell::draw_cleanup_page()
         if (!open)
             continue;
         ImGui::Indent(indent);
-        text_secondary(u8(c.description).c_str());
+        begin_details(("##det" + id).c_str());
+        detail_label("Cosa contiene");
+        detail_text(u8(c.description).c_str());
+        if (const char* why = side_effect(c))
+            note(c.review ? NoteKind::Warning : NoteKind::Info, why);
         if (!c.note.empty())
-            text_tertiary(u8(c.note).c_str());
+            note(NoteKind::Info, u8(c.note).c_str());
         const auto where = c.locations();
         if (!where.empty()) {
-            ImGui::Dummy({ 0, px(2) });
-            small_heading(c.tool.empty() || !c.targets.empty() ? "Dove" : "Cartella della cache");
+            detail_gap();
+            detail_label(c.tool.empty() || !c.targets.empty() ? "Dove" : "Cartella della cache");
             for (const auto& w : where)
-                text_tertiary(u8(w).c_str());
+                detail_code(u8(w).c_str());
         }
         if (!c.tool.empty() && c.targets.empty()) {
-            small_heading("Comando");
-            text_tertiary(u8(c.tool.filename().wstring() + L" " + c.tool_args).c_str());
+            detail_gap();
+            detail_label("Comando");
+            detail_code(u8(c.tool.filename().wstring() + L" " + c.tool_args).c_str());
         }
+        end_details();
         ImGui::Unindent(indent);
-        ImGui::Dummy({ 0, px(6) });
     }
     end_card();
 
@@ -395,7 +398,7 @@ void AppShell::draw_cleanup_page()
         confirm_cleanup_ = false;
     }
     ImGui::SetNextWindowSize({ px(560), 0 });
-    if (ImGui::BeginPopupModal("Cancellare questi file?", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal("Cancellare questi file?")) {
         const std::string intro = chosen == 1 ? std::string("Stai per pulire 1 voce") : std::format("Stai per pulire {} voci", chosen);
         ImGui::TextWrapped("%s, circa %s.", intro.c_str(), u8(fmt::bytes(chosen_bytes)).c_str());
         ImGui::Dummy({ 0, px(2) });
@@ -437,7 +440,7 @@ void AppShell::draw_cleanup_page()
         confirm_recycle_ = false;
     }
     ImGui::SetNextWindowSize({ px(460), 0 });
-    if (ImGui::BeginPopupModal("Svuotare il Cestino?", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal("Svuotare il Cestino?")) {
         const RecycleBinInfo& rb = scan->recycle_bin;
         ImGui::TextWrapped("Il Cestino di tutti i dischi: %s, %s.",
                            rb.items == 1 ? "1 elemento" : (u8(fmt::number(rb.items)) + " elementi").c_str(), u8(fmt::bytes(rb.bytes)).c_str());

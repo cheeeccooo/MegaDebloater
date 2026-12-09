@@ -182,7 +182,7 @@ void AppShell::draw_claude_dialog()
         claude_dialog_ = false;
     }
     ImGui::SetNextWindowSize({ px(520), 0 });
-    if (ImGui::BeginPopupModal(kTitle, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(kTitle)) {
         if (claude_missing_) {
             ImGui::TextWrapped("Claude Code non è installato su questo PC (non è nel PATH né in %%USERPROFILE%%\\.local\\bin).");
             text_secondary("Il rapporto è pronto nella cartella dati, in «claude». Dopo aver installato Claude Code premi di nuovo «Chiedi a Claude».");

@@ -64,4 +64,12 @@ bool open_claude(const std::filesystem::path& dir, const std::filesystem::path& 
     return launch_unelevated(L"cmd.exe", cmd_arguments(claude.wstring(), prompt), dir.wstring());
 }
 
+bool start_claude_background(const std::filesystem::path& dir, const std::filesystem::path& claude, const std::wstring& prompt)
+{
+    const std::filesystem::path cmd = find_program(L"cmd.exe");
+    if (cmd.empty())
+        return false;
+    return launch_unelevated(cmd.wstring(), headless_cmd_arguments(claude.wstring(), prompt), dir.wstring(), true);
+}
+
 } // namespace md

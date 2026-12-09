@@ -16,6 +16,10 @@ std::filesystem::path find_claude();
 // Needs COM on the calling thread. False when nothing could be started.
 bool open_claude(const std::filesystem::path& dir, const std::filesystem::path& claude, const std::wstring& prompt);
 
+// Claude Code without a window in `dir` (core/claude.h, headless_cmd_arguments), with the user's
+// normal rights. False when nothing could be started. Needs COM on the calling thread.
+bool start_claude_background(const std::filesystem::path& dir, const std::filesystem::path& claude, const std::wstring& prompt);
+
 // The NVIDIA App with its MCP bridge (NvAppMcpServer.exe) is installed.
 bool nvidia_app_with_mcp_installed();
 

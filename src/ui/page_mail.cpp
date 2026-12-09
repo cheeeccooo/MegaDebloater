@@ -93,7 +93,7 @@ bool sender_row(const SenderSummary& s, const SenderStatus* status, bool blocked
 {
     const std::string id = s.account + "|" + s.from.email;
     ImGui::BeginDisabled(!enabled);
-    ImGui::Checkbox(("##chk" + id).c_str(), &checked);
+    checkbox(("##chk" + id).c_str(), &checked);
     ImGui::EndDisabled();
     ImGui::SameLine(0, px(10));
 
@@ -559,7 +559,7 @@ void AppShell::draw_mail_results(const MailState& s)
         ImGui::EndDisabled();
 
         // Filters and order.
-        ImGui::Checkbox("Solo iscrizioni", &mail_only_subscriptions_);
+        checkbox("Solo iscrizioni", &mail_only_subscriptions_);
         ImGui::SameLine(0, px(18));
         ImGui::SetNextItemWidth(px(240));
         ImGui::InputTextWithHint("##filter", "Cerca mittente…", mail_filter_, sizeof(mail_filter_));
@@ -700,7 +700,7 @@ void AppShell::draw_mail_confirmations(const MailState& s, const std::vector<con
     const std::string mails_text = mails == 1 ? "1 mail" : u8(fmt::number(mails)) + " mail";
 
     ImGui::SetNextWindowSize({ px(620), 0 });
-    if (ImGui::BeginPopupModal(titles[1], nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(titles[1])) {
         size_t automatic = 0;
         for (const SenderSummary* x : chosen)
             automatic += x->unsubscribe.one_click ? 1 : 0;
@@ -741,7 +741,7 @@ void AppShell::draw_mail_confirmations(const MailState& s, const std::vector<con
     }
 
     ImGui::SetNextWindowSize({ px(580), 0 });
-    if (ImGui::BeginPopupModal(titles[2], nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(titles[2])) {
         ImGui::TextWrapped("%s di %s, trovate nel periodo analizzato:", mails_text.c_str(),
                            chosen.size() == 1 ? "1 mittente" : std::format("{} mittenti", chosen.size()).c_str());
         list_child([&](const SenderSummary& x) {
@@ -764,13 +764,13 @@ void AppShell::draw_mail_confirmations(const MailState& s, const std::vector<con
     }
 
     ImGui::SetNextWindowSize({ px(600), 0 });
-    if (ImGui::BeginPopupModal(titles[3], nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal(titles[3])) {
         ImGui::TextWrapped("L'app ricorda questi mittenti: dopo ogni analisi, se hanno mandato altre mail, te le propone per il cestino.");
         list_child([&](const SenderSummary& x) {
             ImGui::Bullet();
             ImGui::TextUnformatted((x.from.email + (many_boxes ? " · in " + x.account : std::string())).c_str());
         });
-        ImGui::Checkbox(("Sposta subito nel cestino anche le " + mails_text + " già arrivate").c_str(), &mail_block_trash_too_);
+        checkbox(("Sposta subito nel cestino anche le " + mails_text + " già arrivate").c_str(), &mail_block_trash_too_);
         text_tertiary("Per un blocco che vale anche ad app chiusa, crea un filtro in Gmail: «Apri in Gmail» dalla riga del mittente, poi "
                       "nella barra di ricerca «Mostra opzioni di ricerca» → «Crea filtro» → «Eliminalo».");
         ImGui::Dummy({ 0, px(4) });
@@ -850,7 +850,7 @@ void AppShell::draw_mail_settings_card()
         ImGui::OpenPopup("Scollegare la casella?");
     }
     ImGui::SetNextWindowSize({ px(520), 0 });
-    if (ImGui::BeginPopupModal("Scollegare la casella?", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove)) {
+    if (begin_modal("Scollegare la casella?")) {
         ImGui::TextWrapped("%s", mail_disconnect_.c_str());
         text_secondary("L'app cancella dal PC la password per le app. La posta non cambia. Per togliere ogni accesso, revoca il codice anche "
                        "nella pagina di Google.");

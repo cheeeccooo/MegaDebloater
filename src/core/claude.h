@@ -27,6 +27,12 @@ std::wstring terminal_arguments(const std::wstring& dir, const std::wstring& cla
 // Without Windows Terminal: cmd /k ""<claude>" "<prompt>"", started in the folder.
 std::wstring cmd_arguments(const std::wstring& claude, const std::wstring& prompt);
 
+// Claude Code without a window, for an answer the app reads (Monitor): cmd.exe arguments that run
+// «claude -p» with read-only tools (Read, Glob, Grep, WebSearch, WebFetch), write the answer in
+// risposta.json (through risposta.tmp, so a half-written file is never read) and the errors in
+// errori.txt, then create fine.txt. Relative names: cmd starts in the folder.
+std::wstring headless_cmd_arguments(const std::wstring& claude, const std::wstring& prompt);
+
 // The questions of the pages.
 std::wstring prompt_overview();
 std::wstring prompt_health();

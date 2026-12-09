@@ -27,9 +27,9 @@ struct PageInfo {
     std::initializer_list<const char*> coming; // what the page will show
 };
 
-const std::array<PageInfo, 9>& pages()
+const std::array<PageInfo, 10>& pages()
 {
-    static const std::array<PageInfo, 9> list = { {
+    static const std::array<PageInfo, 10> list = { {
         { Section::Overview, icon::kHome, "Panoramica", "Lo stato del tuo PC a colpo d'occhio.", "M1",
           { "Modello del PC, processore, scheda video, memoria e versione di Windows.",
             "Una barra per ogni disco: file tuoi, Windows e programmi, quello che si può togliere e lo spazio libero.",
@@ -59,6 +59,9 @@ const std::array<PageInfo, 9>& pages()
           { "I programmi che partono all'accensione.",
             "Le impostazioni di Windows divise per argomento, ognuna con un interruttore.",
             "In fondo a ogni scheda la zona pericolosa." } },
+        { Section::Monitor, icon::kMonitor, "Monitor", "Cosa gira sul PC, quanto pesa e come fermarlo a mano.", "M7",
+          { "I processi in esecuzione, raggruppati, con CPU, memoria e disco.",
+            "Cosa pesa di più nel tempo, con i consigli e i passi da fare a mano." } },
         { Section::Settings, icon::kSettings, "Impostazioni", "Versione, dati dell'app e preferenze.", "", {} },
     } };
     return list;
@@ -67,7 +70,7 @@ const std::array<PageInfo, 9>& pages()
 const PageInfo& page(Section s) { return pages()[static_cast<size_t>(s)]; }
 
 constexpr Section kMainSections[] = { Section::Overview, Section::Cleanup, Section::Space, Section::Programs,
-                                      Section::Health,   Section::Mail,    Section::System,   Section::Debloat };
+                                      Section::Health,   Section::Mail,    Section::System,   Section::Debloat, Section::Monitor };
 constexpr Section kBottomSections[] = { Section::Settings };
 
 // Two-column "label  value" row inside a table.
@@ -96,7 +99,7 @@ bool begin_info_table(const char* id)
 const char* section_slug(Section s)
 {
     static constexpr const char* kSlugs[kSectionCount] = { "panoramica", "pulizia", "spazio",  "programmi",   "salute",
-                                                           "posta",      "sistema", "debloat", "impostazioni" };
+                                                           "posta",      "sistema", "debloat", "monitor", "impostazioni" };
     return kSlugs[static_cast<size_t>(s)];
 }
 
@@ -138,7 +141,9 @@ void AppShell::expand_examples()
         expanded_.insert("clean:" + to_utf8(scan->categories.front().id));
     if (!a->health.empty())
         expanded_.insert("err:" + to_utf8(a->health.front().id));
-    // First item to fix in Sistema, or the first item at all.
+    // The first item of Sistema (visible at the top of the capture), and the first item to fix.
+    if (!a->setup.empty() && !a->setup.front().items.empty())
+        expanded_.insert("setup:" + to_utf8(a->setup.front().id) + ":" + to_utf8(a->setup.front().items.front().id));
     for (const auto& g : a->setup)
         for (const auto& i : g.items)
             if (i.status == Status::Attention || i.status == Status::Warning) {
@@ -185,13 +190,24 @@ void AppShell::draw_sidebar()
     ImGui::BeginChild("##sidebar", { px(248), 0 }, ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened,
                       ImGuiWindowFlags_NoScrollbar);
 
-    // App name
-    ImGui::Dummy({ 0, px(4) });
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + px(12));
-    ImGui::PushFont(fonts().semibold, font_size::kSubtitle);
-    ImGui::TextUnformatted("MegaDebloater");
-    ImGui::PopFont();
-    ImGui::Dummy({ 0, px(14) });
+    // App name with its mark: a rounded accent square with the Debloat icon.
+    {
+        ImGui::Dummy({ 0, px(6) });
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        const float mark = px(30);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 a = { pos.x + px(10), pos.y }, b = { a.x + mark, a.y + mark };
+        dl->AddRectFilled(a, b, ImGui::GetColorU32(color::kAccent), px(8));
+        const std::string icon_utf8 = glyph(icon::kDebloat);
+        const ImVec2 is = ImGui::CalcTextSize(icon_utf8.c_str());
+        dl->AddText({ a.x + (mark - is.x) * 0.5f, a.y + (mark - is.y) * 0.5f }, ImGui::GetColorU32(color::rgb(255, 255, 255)), icon_utf8.c_str());
+        ImGui::PushFont(fonts().semibold, font_size::kSubtitle);
+        const float th = ImGui::GetTextLineHeight();
+        dl->AddText({ b.x + px(12), a.y + (mark - th) * 0.5f }, ImGui::GetColorU32(color::kText), "MegaDebloater");
+        ImGui::PopFont();
+        ImGui::Dummy({ 0, mark });
+        ImGui::Dummy({ 0, px(18) });
+    }
 
     for (Section s : kMainSections) {
         const PageInfo& p = page(s);
@@ -208,6 +224,12 @@ void AppShell::draw_sidebar()
     if (target_y > ImGui::GetCursorPosY())
         ImGui::SetCursorPosY(target_y);
 
+    {
+        // A thin line between the pages and Impostazioni.
+        const ImVec2 lp = ImGui::GetCursorScreenPos();
+        ImGui::GetWindowDrawList()->AddLine({ lp.x + px(10), lp.y - px(6) }, { lp.x + ImGui::GetContentRegionAvail().x - px(10), lp.y - px(6) },
+                                            ImGui::GetColorU32(color::kBorder), px(1));
+    }
     for (Section s : kBottomSections) {
         const PageInfo& p = page(s);
         if (nav_item(p.nav_label, p.icon, p.nav_label, current_ == s))
@@ -221,6 +243,10 @@ void AppShell::draw_sidebar()
     ImGui::PopStyleColor();
     ImGui::PopFont();
 
+    // Edge between the sidebar and the content.
+    const ImVec2 wp = ImGui::GetWindowPos();
+    const ImVec2 ws = ImGui::GetWindowSize();
+    ImGui::GetWindowDrawList()->AddLine({ wp.x + ws.x - px(1), wp.y }, { wp.x + ws.x - px(1), wp.y + ws.y }, ImGui::GetColorU32(color::kBorder), px(1));
     ImGui::EndChild();
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor();
@@ -263,6 +289,9 @@ void AppShell::draw_content()
         break;
     case Section::Space:
         draw_space_page();
+        break;
+    case Section::Monitor:
+        draw_monitor_page();
         break;
     case Section::Mail:
         draw_account_banner();

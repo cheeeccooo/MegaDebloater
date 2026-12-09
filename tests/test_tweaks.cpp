@@ -84,6 +84,10 @@ struct FakeBackend : Backend {
                 return Value::of_text(L"present");  // a fresh Windows has its apps and msstore
             if (op.type == OpType::AppSetting)
                 return Value::absent();  // the app's defaults
+            if (op.type == OpType::ScheduledTask)
+                return Value::of_text(L"enabled");
+            if (op.type == OpType::DesktopApp)
+                return Value::of_text(L"present");
             if (error)
                 *error = L"non c'è";
             return std::nullopt;
@@ -128,7 +132,8 @@ struct FakeBackend : Backend {
             keys.erase(k);
             return true;
         }
-        if (!others.count(id(op)) && op.type != OpType::Appx && op.type != OpType::WingetSource && op.type != OpType::AppSetting) {
+        if (!others.count(id(op)) && op.type != OpType::Appx && op.type != OpType::WingetSource && op.type != OpType::AppSetting &&
+            op.type != OpType::ScheduledTask && op.type != OpType::DesktopApp) {
             if (error)
                 *error = L"non c'è";
             return false;
@@ -147,7 +152,9 @@ struct FakeBackend : Backend {
         auto normal = [](std::map<std::wstring, Value> m) {
             std::erase_if(m, [](const auto& kv) {
                 return ((kv.first.rfind(L"appx|", 0) == 0 || kv.first.rfind(L"winget-source|", 0) == 0) && kv.second.text == L"present") ||
-                       (kv.first.rfind(L"app-setting|", 0) == 0 && !kv.second.present);
+                       (kv.first.rfind(L"app-setting|", 0) == 0 && !kv.second.present) ||
+                       (kv.first.rfind(L"scheduled-task|", 0) == 0 && kv.second.text == L"enabled") ||
+                       (kv.first.rfind(L"desktop-app|", 0) == 0 && kv.second.text == L"present");
             });
             return m;
         };
@@ -165,6 +172,7 @@ FakeBackend fresh_system()
     b.keys.insert(L"hklm\\software");
     b.set(L"HKLM", L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"DisplayVersion", Value::string(L"25H2"));
     b.others[L"service|DiagTrack|"] = Value::of_text(L"auto");
+    b.others[L"service|WSAIFabricSvc|"] = Value::of_text(L"auto");
     b.others[L"hibernation||"] = Value::of_text(L"on");
     b.others[L"reserved-storage||"] = Value::of_text(L"on");
     b.others[L"trim||"] = Value::of_text(L"off");
@@ -211,8 +219,8 @@ void import_reg(FakeBackend& b, const std::wstring& text)
             const size_t slash = path.find(L'\\');
             REQUIRE(slash != std::wstring::npos);
             const std::wstring h = path.substr(0, slash);
-            REQUIRE((h == L"HKEY_CURRENT_USER" || h == L"HKEY_LOCAL_MACHINE"));
-            hive = h == L"HKEY_LOCAL_MACHINE" ? L"HKLM" : L"HKCU";
+            REQUIRE((h == L"HKEY_CURRENT_USER" || h == L"HKEY_LOCAL_MACHINE" || h == L"HKEY_USERS"));
+            hive = h == L"HKEY_LOCAL_MACHINE" ? L"HKLM" : h == L"HKEY_USERS" ? L"HKU" : L"HKCU";
             key = path.substr(slash + 1);
             if (remove) {
                 const std::wstring k = FakeBackend::key_id(hive, key);
@@ -542,7 +550,7 @@ TEST_CASE("the embedded catalog is valid")
     // Every tab has something, and the risky items sit in the danger zone of their topic.
     for (const auto& t : c.tabs)
         CHECK_MESSAGE(per_tab[t.id] > 0, to_utf8(t.id));
-    CHECK(advanced == 7);
+    CHECK(advanced == 12);
     CHECK(c.tab_of(*c.find(L"adv.store")) == L"apps");
     CHECK(c.tab_of(*c.find(L"app.weather")) == L"apps");
     CHECK(c.find(L"start.recommendations") != nullptr);

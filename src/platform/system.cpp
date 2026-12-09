@@ -76,7 +76,7 @@ bool open_folder(const std::filesystem::path& folder)
 namespace {
 
 // Raymond Chen's method: ask the desktop's Explorer (which runs unelevated) to do the ShellExecute.
-bool shell_execute_unelevated(const std::wstring& url, const std::wstring& args = {}, const std::wstring& dir = {})
+bool shell_execute_unelevated(const std::wstring& url, const std::wstring& args = {}, const std::wstring& dir = {}, int show = SW_SHOWNORMAL)
 {
     wil::com_ptr_nothrow<IShellWindows> windows;
     if (FAILED(CoCreateInstance(CLSID_ShellWindows, nullptr, CLSCTX_LOCAL_SERVER, IID_PPV_ARGS(&windows))))
@@ -121,7 +121,7 @@ bool shell_execute_unelevated(const std::wstring& url, const std::wstring& args 
     vverb.bstrVal = verb.get();
     VARIANT vshow{};
     vshow.vt = VT_I4;
-    vshow.lVal = SW_SHOWNORMAL;
+    vshow.lVal = show;
     return SUCCEEDED(shell->ShellExecute(file.get(), vargs, vdir, vverb, vshow));
 }
 
@@ -152,14 +152,14 @@ bool open_windows_setting(const std::wstring& link)
     return result > 32;
 }
 
-bool launch_unelevated(const std::wstring& file, const std::wstring& args, const std::wstring& dir)
+bool launch_unelevated(const std::wstring& file, const std::wstring& args, const std::wstring& dir, bool hidden)
 {
     // Elevated: only through the desktop shell. If that fails, nothing is started: falling back to
     // ShellExecute would give the program administrator rights.
     if (process_elevated())
-        return shell_execute_unelevated(file, args, dir);
+        return shell_execute_unelevated(file, args, dir, hidden ? SW_HIDE : SW_SHOWNORMAL);
     const auto result = reinterpret_cast<INT_PTR>(
-        ShellExecuteW(nullptr, L"open", file.c_str(), args.empty() ? nullptr : args.c_str(), dir.empty() ? nullptr : dir.c_str(), SW_SHOWNORMAL));
+        ShellExecuteW(nullptr, L"open", file.c_str(), args.empty() ? nullptr : args.c_str(), dir.empty() ? nullptr : dir.c_str(), hidden ? SW_HIDE : SW_SHOWNORMAL));
     return result > 32;
 }
 

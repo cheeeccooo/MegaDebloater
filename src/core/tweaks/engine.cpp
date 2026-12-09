@@ -191,7 +191,9 @@ ApplyResult apply_steps(Backend& b, const std::wstring& item_id, const std::wstr
         }
         r.changes.push_back(c);
         const auto after = b.read(step.op, &error);
-        if (!after || !same(step.op, *after, *desired))
+        const bool equivalent = after && std::any_of(step.also_matches.begin(), step.also_matches.end(),
+                                                     [&](const Value& alt) { return same(step.op, *after, alt); });
+        if (!after || (!same(step.op, *after, *desired) && !equivalent))
             return fail(describe_target(step.op) + L": dopo la modifica il valore non è quello atteso" +
                         (after ? L" (" + describe_value(step.op, *after) + L")" : L""));
     }

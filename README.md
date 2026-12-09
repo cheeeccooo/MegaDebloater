@@ -23,6 +23,7 @@ Niente viene cancellato, disinstallato o cambiato senza un'anteprima e la tua co
 | **Posta** | Caselle Gmail collegate con una password per le app: mittenti raggruppati, disiscrizione con un clic, cestino, blocco. Legge solo le intestazioni, mai il testo delle mail. |
 | **Sistema** | Controllo capillare del PC (energia, memoria, BIOS, schermo, driver, aggiornamenti) con le correzioni proposte. «Salva come riferimento» e «Confronta» dicono cosa è cambiato dopo un aggiornamento. |
 | **Debloat** | Le impostazioni di Windows a interruttori, a schede per argomento: avvio, Start, app preinstallate, Esplora file, privacy, IA, giochi, sistema. Ogni voce ha la sua spiegazione e il link all'interruttore di Windows corrispondente. |
+| **Monitor** | Cosa gira sul PC, raggruppato e classificato (essenziale, di Windows, facoltativo, da fermare, da valutare), con CPU, memoria, disco e cosa lo fa ripartire. Per ogni voce i passi per fermarla **a mano** e il pulsante che apre il punto giusto di Windows: da qui l'app non ferma niente. «Cosa mi sta bloatando» mette in classifica cosa pesa di più da quando è acceso il PC e nelle ultime 24 ore o 7 giorni (storico registrato mentre l'app è aperta). «Analizza con Claude» fa leggere l'elenco a Claude Code in background (consuma parte del tuo limite d'uso di Claude) e mostra i suoi consigli nelle righe. |
 | **Impostazioni** | Percorsi esclusi dalla pulizia, categorie scelte all'inizio, caselle di posta, cartella dati. |
 
 ## Debloat: come funziona
@@ -32,6 +33,10 @@ Niente viene cancellato, disinstallato o cambiato senza un'anteprima e la tua co
 - Se qualcosa cambia fuori dall'app (da Impostazioni, da un altro programma), l'app se ne accorge e blocca le modifiche finché non premi **Ricarica**.
 - Le **app preinstallate** si tolgono per tutti gli utenti e anche per gli account nuovi. Spegnendo l'interruttore si apre la pagina dell'app nel Microsoft Store (mai winget con la sorgente `msstore`).
 - La **zona pericolosa** di ogni scheda ha le voci con un effetto concreto ma un rischio (ibernazione, spazio riservato, DiagTrack, driver da Windows Update, versione di Windows, Microsoft Store…): mai preselezionate, con una seconda conferma e un punto di ripristino verificato.
+
+## Riferimento delle impostazioni
+
+In cima a Debloat, **«Salva come riferimento»** fotografa le impostazioni di adesso: ogni voce del catalogo con i suoi valori e i programmi all'avvio. Da quel momento l'app confronta da sola lo stato del PC con il riferimento e, dopo un aggiornamento di Windows, elenca cosa è cambiato (voci non più attive, valori cambiati, programmi tornati all'avvio). **«Rimetti come nel riferimento»** sceglie gli interruttori giusti; poi «Applica», con la solita anteprima. Il file è `MegaDebloater_data\riferimento-impostazioni.json`.
 
 ## Annullare
 
@@ -57,7 +62,7 @@ In **Debloat › Gaming e input**, se c'è la NVIDIA App, **Ripulisci la NVIDIA 
 MegaDebloater.exe --report [--section <nome>] [--format md|json] [--out <file>]
 ```
 
-Rapporto **in sola lettura**: niente finestre, niente richiesta di amministratore, niente modifiche. Sezioni: `hardware`, `salute`, `sistema`, `catalogo`, `avvio`, `programmi`, `spazio`, `pulizia`, `riferimento`. Senza amministratore alcuni dati sono marcati «non letto: serve amministratore».
+Rapporto **in sola lettura**: niente finestre, niente richiesta di amministratore, niente modifiche. Sezioni: `hardware`, `salute`, `sistema`, `catalogo`, `avvio`, `programmi`, `spazio`, `pulizia`, `riferimento`, `monitor`. Senza amministratore alcuni dati sono marcati «non letto: serve amministratore».
 
 `MegaDebloater.exe --help` mostra tutte le opzioni.
 

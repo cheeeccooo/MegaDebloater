@@ -6,8 +6,10 @@
 #include "core/settings.h"
 #include "core/mail/guide.h"
 #include "core/tweaks/catalog.h"
+#include "core/tweaks/settings_reference.h"
 #include "core/tweaks/setup_actions.h"
 #include "ui/mail_runner.h"
+#include "ui/monitor_runner.h"
 #include "ui/programs_runner.h"
 #include "ui/space_runner.h"
 #include "ui/tweak_runner.h"
@@ -21,8 +23,8 @@
 
 namespace md::ui {
 
-enum class Section { Overview, Cleanup, Space, Programs, Health, Mail, System, Debloat, Settings };
-inline constexpr int kSectionCount = 9;
+enum class Section { Overview, Cleanup, Space, Programs, Health, Mail, System, Debloat, Monitor, Settings };
+inline constexpr int kSectionCount = 10;
 
 // ASCII name of a section, used for screenshot file names ("panoramica", "sistema"...).
 const char* section_slug(Section s);
@@ -51,6 +53,8 @@ public:
     void expand_examples();
     void expand(const std::string& id) { expanded_.insert(id); }
     void set_debloat_tab(int tab) { debloat_tab_ = tab; }
+    void set_monitor(MonitorRunner* m) { monitor_ = m; }
+    void set_monitor_tab(int tab) { monitor_tab_ = tab; }
     // For --screenshot: the confirmation dialog of three catalog items.
     void show_tweak_preview_example();
     void close_tweak_dialog()
@@ -243,6 +247,32 @@ private:
     SpaceRunner& space_;
     int space_drive_ = 0;
     std::set<std::wstring> space_started_;  // drives read automatically once
+
+    // Riferimento delle impostazioni (page_settings_reference.cpp).
+    void draw_settings_reference_card();
+    void save_settings_reference_now();
+    std::filesystem::path settings_reference_path() const;
+    std::optional<tweaks::SettingsReference> current_settings() const;
+    const tweaks::SettingsComparison* settings_comparison();  // nullptr: no reference or state not read yet
+    std::optional<tweaks::SettingsReference> settings_ref_;
+    std::wstring settings_ref_error_, settings_ref_message_;
+    bool settings_ref_loaded_ = false, settings_ref_confirm_ = false;
+    std::optional<tweaks::SettingsComparison> settings_cmp_;
+    std::shared_ptr<const TweakStates> settings_cmp_states_;
+
+    // Monitor (page_monitor.cpp).
+    void draw_monitor_page();
+    void draw_monitor_live(const MonitorState& s, const ClaudeJob& job);
+    void draw_monitor_bloat(const MonitorState& s, const ClaudeJob& job);
+    void draw_monitor_group(const monitor::Group& g, const monitor::Advice* advice, const std::string& id);
+    void draw_monitor_claude_card(const ClaudeJob& job);
+    void monitor_ask_claude(bool analysis, const std::wstring& prompt);
+    void open_debloat_item(const std::wstring& id);
+    MonitorRunner* monitor_ = nullptr;
+    int monitor_tab_ = 0;
+    int monitor_filter_ = 0;
+    int monitor_period_ = 0;
+    bool monitor_filter_chosen_ = false;
 
     // Chiedi a Claude.
     bool claude_dialog_ = false;

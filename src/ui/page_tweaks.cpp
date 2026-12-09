@@ -326,7 +326,8 @@ void AppShell::draw_check_fix(const CheckItem& check)
                     choice = static_cast<int>(i);
         }
         auto label = [](unsigned s) { return s == 0 ? std::string("Mai") : u8(fmt::duration_seconds(s)); };
-        ImGui::Dummy({ 0, px(2) });
+        detail_gap();
+        detail_label("Cambia da qui");
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(display ? "Spegni lo schermo dopo" : "Sospendi dopo");
         ImGui::SameLine();
@@ -349,18 +350,15 @@ void AppShell::draw_check_fix(const CheckItem& check)
         }
         ImGui::EndDisabled();
         if (a->snapshot.laptop)
-            text_tertiary("Vale sia con l'alimentazione sia a batteria.");
+            note(NoteKind::Info, "Vale sia con l'alimentazione sia a batteria.");
         return;
     }
     if (const auto* act = setup_action_for(check.id)) {
-        ImGui::Dummy({ 0, px(2) });
-        small_heading("Con la casella");
-        text_secondary(u8(act->item.explanation).c_str());
-        if (!act->item.warning.empty()) {
-            ImGui::PushStyleColor(ImGuiCol_Text, color::kAttention);
-            ImGui::TextWrapped("%s", u8(act->item.warning).c_str());
-            ImGui::PopStyleColor();
-        }
+        detail_gap();
+        detail_label("Se spunti la casella");
+        detail_text(u8(act->item.explanation).c_str());
+        if (!act->item.warning.empty())
+            note(NoteKind::Warning, u8(act->item.warning).c_str());
     }
 }
 
@@ -380,14 +378,13 @@ void AppShell::draw_tweak_confirmations()
     }
     if (wanted && !ImGui::IsPopupOpen(wanted))
         ImGui::OpenPopup(wanted);
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
     const ImVec2 size = { px(620), 0 };
     const float list_h = std::min(px(380), ImGui::GetMainViewport()->WorkSize.y * 0.5f);
     const auto a = analysis_.result();
 
     // 1. Preview: every value, before → after.
     ImGui::SetNextWindowSize(size);
-    if (ImGui::BeginPopupModal(kPreview, nullptr, flags)) {
+    if (begin_modal(kPreview)) {
         if (!tweak_request_) {
             ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
@@ -467,7 +464,7 @@ void AppShell::draw_tweak_confirmations()
 
     // 2. Advanced: effect, risk and the way back of each item, and an explicit "I understand".
     ImGui::SetNextWindowSize(size);
-    if (ImGui::BeginPopupModal(kAdvanced, nullptr, flags)) {
+    if (begin_modal(kAdvanced)) {
         if (!tweak_request_) {
             ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
@@ -501,7 +498,7 @@ void AppShell::draw_tweak_confirmations()
             ImGui::Dummy({ 0, px(4) });
         }
         ImGui::EndChild();
-        ImGui::Checkbox("Ho letto effetto e rischio di ogni voce: voglio applicarle", &tweak_advanced_ack_);
+        checkbox("Ho letto effetto e rischio di ogni voce: voglio applicarle", &tweak_advanced_ack_);
         ImGui::Dummy({ 0, px(6) });
         if (secondary_button("Annulla##advanced")) {
             tweak_confirm_ = TweakConfirm::None;
@@ -523,7 +520,7 @@ void AppShell::draw_tweak_confirmations()
 
     // 3. The restore point failed: proceed without it only for normal items (plan, 5.9).
     ImGui::SetNextWindowSize(size);
-    if (ImGui::BeginPopupModal(kRestoreFailed, nullptr, flags)) {
+    if (begin_modal(kRestoreFailed)) {
         const auto run = tweaks_.last_run();
         std::vector<Item> normal;
         int advanced = 0;

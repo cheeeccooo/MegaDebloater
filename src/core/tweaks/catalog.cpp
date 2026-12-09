@@ -49,8 +49,10 @@ std::optional<Step> parse_step(const json& o, std::wstring& why)
     case OpType::RegistryKey: {
         s.op.hive = wstr(o, "hive");
         s.op.key = wstr(o, "key");
-        if (s.op.hive != L"HKCU" && s.op.hive != L"HKLM") {
-            why = L"hive non ammesso (solo HKCU e HKLM): " + s.op.hive;
+        // HKU only for the profile of NetworkService (Delivery Optimization keeps its settings there).
+        const bool network_service = s.op.hive == L"HKU" && wstr(o, "key").rfind(L"S-1-5-20\\", 0) == 0;
+        if (s.op.hive != L"HKCU" && s.op.hive != L"HKLM" && !network_service) {
+            why = L"hive non ammesso (solo HKCU, HKLM e HKU\\S-1-5-20): " + s.op.hive;
             return std::nullopt;
         }
         if (s.op.key.empty() || s.op.key.front() == L'\\' || s.op.key.back() == L'\\' || s.op.key.find(L"\\\\") != std::wstring::npos) {
@@ -117,6 +119,22 @@ std::optional<Step> parse_step(const json& o, std::wstring& why)
             return std::nullopt;
         }
         s.value = Value::of_text(start);
+        return s;
+    }
+    case OpType::ScheduledTask:
+    case OpType::DesktopApp: {
+        s.op.key = wstr(o, "name");
+        const std::wstring state = wstr(o, "state");
+        const bool task = *type == OpType::ScheduledTask;
+        if (task ? (s.op.key.rfind(L"\\Microsoft\\Windows\\", 0) != 0 || (state != L"enabled" && state != L"disabled"))
+                 : ((s.op.key != L"edge" && s.op.key != L"onedrive") || (state != L"present" && state != L"absent"))) {
+            why = L"operazione non valida: " + s.op.key + L" " + state;
+            return std::nullopt;
+        }
+        s.value = Value::of_text(state);
+        // A task that is not on this Windows needs nothing.
+        if (task)
+            s.also_matches.push_back(Value::of_text(L"missing"));
         return s;
     }
     case OpType::AppSetting: {
@@ -202,7 +220,13 @@ bool touches_protected(const Step& s)
     // Packages that are never removed (plan, 5.7): only the Microsoft Store, in the Advanced level.
     if (s.op.type == OpType::Appx && is_protected_package(s.op.key))
         return true;
+    // Windows' scheduled tasks, Edge and OneDrive: Advanced level only.
+    if (s.op.type == OpType::ScheduledTask || s.op.type == OpType::DesktopApp)
+        return true;
     const std::wstring k = lower_ascii(s.op.key);
+    // «Ricevi gli aggiornamenti appena disponibili» (Windows Update's own preferences) is not Windows Update itself.
+    if (k == L"software\\microsoft\\windowsupdate\\ux\\settings")
+        return false;
     return k.find(L"windowsupdate") != std::wstring::npos || k.find(L"windows defender") != std::wstring::npos ||
            k.find(L"firewall") != std::wstring::npos || k.find(L"deviceguard") != std::wstring::npos ||
            k.find(L"system32") != std::wstring::npos || k.starts_with(L"system\\currentcontrolset\\services");

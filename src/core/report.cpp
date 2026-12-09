@@ -248,6 +248,18 @@ void md_space(std::wstring& o, const SystemSnapshot& s)
     o += L"\nLo spazio che si può togliere è nella sezione «pulizia».\n\n";
 }
 
+void md_monitor(std::wstring& o, const ReportInput& in)
+{
+    if (!in.monitor_markdown) {
+        o += L"## Monitor\n\nNon letto" + (in.monitor_error.empty() ? std::wstring() : L": " + in.monitor_error) + L".\n\n";
+        return;
+    }
+    std::wstring text = to_wide(*in.monitor_markdown);
+    if (text.rfind(L"# ", 0) == 0)
+        text = L"#" + text;  // a section of the report
+    o += text + L"\n";
+}
+
 void md_reference(std::wstring& o, const ReportInput& in)
 {
     o += L"## Confronto col riferimento\n\n";
@@ -705,6 +717,8 @@ std::string report_markdown(const ReportInput& in, const std::wstring& section)
         md_cleanup(o, in);
     if (wants(section, L"riferimento"))
         md_reference(o, in);
+    if (wants(section, L"monitor"))
+        md_monitor(o, in);
     if (section.empty()) {
         if (!s.notes.empty()) {
             o += L"## Note di lettura\n\n";
@@ -749,6 +763,12 @@ std::string report_json(const ReportInput& in, const std::wstring& section)
         j["cleanup"] = j_cleanup(in);
     if (wants(section, L"riferimento"))
         j["reference"] = j_reference(in);
+    if (wants(section, L"monitor")) {
+        if (in.monitor_json)
+            j["monitor"] = json::parse(*in.monitor_json, nullptr, false);
+        else
+            j["monitor"] = { { "error", u8(in.monitor_error) } };
+    }
     if (section.empty()) {
         json notes = json::array();
         for (const auto& n : s.notes)

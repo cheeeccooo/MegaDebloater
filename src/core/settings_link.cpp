@@ -6,7 +6,7 @@
 namespace md {
 namespace {
 
-constexpr std::array<SettingsCommand, 9> kCommands = { {
+constexpr std::array<SettingsCommand, 11> kCommands = { {
     { L"folder-options:general", L"rundll32.exe", L"shell32.dll,Options_RunDLL 0" },
     { L"folder-options:view", L"rundll32.exe", L"shell32.dll,Options_RunDLL 7" },
     { L"power-options:plans", L"control.exe", L"/name Microsoft.PowerOptions" },
@@ -16,6 +16,8 @@ constexpr std::array<SettingsCommand, 9> kCommands = { {
     { L"system-protection", L"SystemPropertiesProtection.exe", L"" },
     { L"device-manager", L"devmgmt.msc", L"" },
     { L"services", L"services.msc", L"" },
+    { L"task-scheduler", L"taskschd.msc", L"" },
+    { L"task-manager", L"taskmgr.exe", L"" },
 } };
 
 bool starts_with(const std::wstring& s, const wchar_t* prefix)

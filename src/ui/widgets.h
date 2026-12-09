@@ -35,6 +35,8 @@ inline constexpr char32_t kRefresh = 0xE72C;
 inline constexpr char32_t kSave = 0xE74E;
 inline constexpr char32_t kCompare = 0xE8AB;
 inline constexpr char32_t kOpenExternal = 0xE8A7;
+inline constexpr char32_t kMonitor = 0xE9D9;      // Diagnostic (pulse)
+inline constexpr char32_t kLock = 0xE72E;
 } // namespace icon
 
 // UTF-8 encoding of a single code point, for ImGui text.
@@ -59,6 +61,8 @@ void text_tertiary(const char* text);   // wrapped, tertiary color
 
 bool primary_button(const char* label);
 bool secondary_button(const char* label);
+// Text-only button for actions repeated on every row of a list: no fill and no edge until hovered.
+bool ghost_button(const char* label);
 
 // Sidebar entry: rounded highlight, accent pill when selected, icon and label.
 bool nav_item(const char* id, char32_t code_point, const char* label, bool selected);
@@ -94,8 +98,34 @@ bool expandable_row(const char* id, const ImVec4& dot, const char* title, const 
 // Heading for a block inside an expanded row ("Cosa significa").
 void small_heading(const char* text);
 
-// Small rounded label (small font, tinted background) drawn at `pos` with the draw list; returns its width.
+// ---------------------------------------------------------------- details of an expanded row
+// One look for every expanded row: an inset panel with its own padding, small uppercase labels for
+// its sections, readable text for the explanation, smaller text for technical things, notes with
+// an icon. Pair begin_details with end_details.
+void begin_details(const char* id);
+void end_details();
+void detail_label(const char* text);       // «COSA FA», «IN WINDOWS»: small, uppercase, tertiary
+void detail_text(const char* text);        // the explanation: secondary, wrapped
+void detail_code(const char* text);        // a path, a registry value, a command: small, tertiary
+void detail_gap();                         // space between two sections
+
+enum class NoteKind { Info, Warning, Danger, Ok };
+// A short note with its icon: ⓘ blue, ⚠ orange, red for risks, ✓ green.
+void note(NoteKind kind, const char* text);
+
+// An explanation of a page or a card: ⓘ and secondary text (instead of loose grey lines).
+void hint(const char* text);
+
+// Small pill label (small font, tinted background) drawn at `pos` with the draw list; returns its width.
 float draw_badge(ImVec2 pos, const char* text, const ImVec4& color);
+ImVec2 badge_size(const char* text);
+
+// A modal dialog: centered, dimmed background, its title (the part of `id` before "##") drawn
+// large inside. Call ImGui::EndPopup() when it returns true, like BeginPopupModal.
+bool begin_modal(const char* id);
+
+// Checkbox: filled with the accent and a white mark when checked, outlined when not.
+bool checkbox(const char* label, bool* value);
 
 // On/off switch, as tall as a frame. Flips *on and returns true when clicked.
 bool toggle_switch(const char* id, bool* on);
