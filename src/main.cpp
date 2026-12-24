@@ -30,6 +30,7 @@
 
 #include <windows.h>
 #include <objbase.h>
+#include <sddl.h>
 #include <shellapi.h>
 
 #include <format>
@@ -253,6 +254,18 @@ bool ensure_elevated(const CommandLine& cl, int& exit_code)
     return false;
 }
 
+// A named mutex that lives as long as the app: the Setup (installer/MegaDebloater.iss, AppMutex) sees it and does not
+// update or uninstall while the app is open. The app is elevated and the Setup is not, so everyone may open the mutex.
+void create_open_marker()
+{
+    SECURITY_ATTRIBUTES sa{ sizeof(sa), nullptr, FALSE };
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:(A;;GA;;;BA)(A;;GA;;;SY)(A;;0x100000;;;WD)S:(ML;;NW;;;LW)",
+                                                              SDDL_REVISION_1, &sa.lpSecurityDescriptor, nullptr))
+        return;
+    CreateMutexW(&sa, FALSE, L"MegaDebloater-aperto"); // closed by the system when the process ends
+    LocalFree(sa.lpSecurityDescriptor);
+}
+
 std::wstring data_dir_error(const DataDir& data)
 {
     const std::wstring what = data.status == DataDirStatus::CannotCreate ? L"non riesce a crearla"
@@ -269,6 +282,7 @@ int run_gui(const CommandLine& cl, HINSTANCE instance)
     if (!ensure_elevated(cl, exit_code))
         return exit_code;
 
+    create_open_marker();
     const DataDir data = prepare_data_dir(executable_directory());
     if (!data.ok()) {
         message_box(data_dir_error(data), MB_ICONERROR);

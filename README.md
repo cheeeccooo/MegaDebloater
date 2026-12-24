@@ -4,11 +4,17 @@ Tiene Windows 11 pulito, senza bloat e configurato bene. Un solo file, `MegaDebl
 
 Niente viene cancellato, disinstallato o cambiato senza un'anteprima e la tua conferma. Ogni modifica si può annullare.
 
+## Installare
+
+`MegaDebloater-Setup.exe` chiede dove mettere il programma e quali icone creare. Riaperto, aggiorna, ripara o disinstalla. Disinstallando chiede se cancellare anche i dati: se rispondi no, restano.
+
+Il Setup non è obbligatorio: il programma è un solo file e funziona anche copiato in una cartella qualsiasi, o su una chiavetta.
+
 ## Avvio
 
-- Doppio clic su `MegaDebloater.exe`. Windows chiede i diritti di amministratore: servono per leggere e configurare il sistema.
+- Doppio clic su `MegaDebloater.exe`, o sulla sua icona. Windows chiede i diritti di amministratore: servono per leggere e configurare il sistema.
 - I dati stanno in `MegaDebloater_data`, accanto all'exe: log, file di ripristino, impostazioni, caselle di posta (codici cifrati), rapporti per Claude. L'app non scrive altrove e non si avvia da sola.
-- Metti l'exe in una cartella dove si può scrivere (non in `Program Files`).
+- Se copi l'exe a mano, mettilo in una cartella dove si può scrivere (non in `Program Files`). Per portare i dati su un'altra copia, sposta la cartella `MegaDebloater_data` accanto a quella.
 - Funziona solo su Windows 11, a 64 bit.
 
 ## Le sezioni
@@ -68,10 +74,15 @@ Rapporto **in sola lettura**: niente finestre, niente richiesta di amministrator
 
 ## Compilare
 
-Servono i Build Tools for Visual Studio (MSVC x64, CMake, Ninja). Da qualsiasi terminale:
+Servono i Build Tools for Visual Studio (MSVC x64, CMake, Ninja) e, solo per il Setup, Inno Setup 6. Da qualsiasi terminale:
 
 ```
-build.cmd release
+build.cmd [release|debug]          compila (senza dire quale: release)
+build.cmd [release|debug] prove    compila e lancia le prove
+build.cmd [release|debug] avvia    compila e apre il programma
+build.cmd setup                    crea build\MegaDebloater-Setup.exe
 ```
 
-Compila, esegue i test e mette l'exe in `build\release`. Il piano completo del progetto è in [docs/PIANO.md](docs/PIANO.md).
+Il programma finisce in `build\Release` o `build\Debug`, le cartelle di lavoro di CMake in `build\cmake`. Attenzione: aprendolo da lì, i dati nascono in `build\Release\MegaDebloater_data`; non cancellare `build` senza averli spostati.
+
+A ogni push GitHub compila, prova e crea il Setup; un tag `vX.Y.Z`, uguale alla versione in `CMakeLists.txt`, lo pubblica nelle Release. Il piano completo del progetto è in [docs/PIANO.md](docs/PIANO.md).

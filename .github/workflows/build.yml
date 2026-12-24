@@ -1,0 +1,58 @@
+# Compila e prova MegaDebloater a ogni push: le prove, il rapporto in sola lettura e il Setup, che si crea, si installa,
+# si apre e si disinstalla (i dati devono restare). Un tag vX.Y.Z pubblica il Setup nelle Release.
+name: build
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila e prova (Release)
+        shell: cmd
+        run: .\build.cmd release prove
+      - name: Compila (Debug)
+        shell: cmd
+        run: .\build.cmd debug
+      - name: Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          cmd /c '.\build.cmd setup'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dir = "$env:RUNNER_TEMP\MegaDebloater"
+          $p = Start-Process -Wait -PassThru build\MegaDebloater-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$dir`" /LOG=setup.txt"
+          if ($p.ExitCode) { Get-Content setup.txt; exit 1 }
+          New-Item -ItemType Directory "$dir\MegaDebloater_data" | Out-Null
+          Set-Content "$dir\MegaDebloater_data\prova.txt" 'resta'
+          $p = Start-Process -Wait -PassThru "$dir\MegaDebloater.exe" "--report --section hardware --out `"$PWD\rapporto.md`""
+          if ($p.ExitCode -or -not (Test-Path rapporto.md)) { throw 'il programma installato non funziona' }
+          Start-Process -Wait "$dir\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'
+          Start-Sleep 3
+          if (Test-Path "$dir\MegaDebloater.exe") { throw 'la disinstallazione ha lasciato il programma' }
+          if (-not (Test-Path "$dir\MegaDebloater_data\prova.txt")) { throw 'la disinstallazione ha tolto i dati senza chiederlo' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MegaDebloater-Setup
+          path: build/MegaDebloater-Setup.exe
+          if-no-files-found: error
+
+  # Con un tag vX.Y.Z; la versione è quella di CMakeLists.txt
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: MegaDebloater-Setup
+          path: setup
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -q "^    VERSION ${GITHUB_REF_NAME#v}$" CMakeLists.txt || { echo "::error::Il tag $GITHUB_REF_NAME non è la versione di CMakeLists.txt"; exit 1; }
+          gh release create "$GITHUB_REF_NAME" setup/MegaDebloater-Setup.exe --title "MegaDebloater ${GITHUB_REF_NAME#v}" --notes-file installer/novita.md

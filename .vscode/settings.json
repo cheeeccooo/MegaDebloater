@@ -1,0 +1,4 @@
+{
+    // Gli script (.cmd) scrivono e fanno domande: l'estensione Shell Run li deve aprire nel terminale, non in una notifica
+    "shell-run.outputType": "terminal"
+}
